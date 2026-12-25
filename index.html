@@ -342,7 +342,7 @@ function pintarHoy(){
   $('kRest').textContent=fmt(Math.abs(rest));$('kRestTxt').textContent=rest>=0?'kcal disponibles':'kcal pasado 😅';
   $('kRest').style.color=rest>=0?'':'#ef4444';
   $('ringC').style.strokeDashoffset=465-465*Math.min(1,t.k/meta);
-  $('kLinea').textContent=fmt(t.k)+' de '+fmt(meta)+' kcal'+(q?' (incluye +'+fmt(q)+' por actividad 🚶)':'');
+  $('kLinea').innerHTML='<span style="display:block;font-size:13px">🍽️ Llevas comido</span><b style="font-size:30px;font-weight:800;color:var(--m)">'+fmt(t.k)+'</b> <span style="font-size:16px;color:var(--t)">de '+fmt(meta)+' kcal</span>'+(q?'<span style="display:block;font-size:12px">incluye +'+fmt(q)+' por actividad 🚶</span>':'');
   {const mn=perfil.sexo==='mujer'?1200:1500;$('kRango').innerHTML=meta>mn?'🎯 Come entre <b>'+fmt(mn)+'</b> (mínimo sano) y <b>'+fmt(meta)+'</b> kcal (máximo)':'🎯 Tu máximo es <b>'+fmt(meta)+'</b> kcal, que también es el mínimo sano';}
   const set=(id,b,v,m)=>{$(id).textContent=Math.round(v)+' / '+m+' g';$(b).style.width=Math.min(100,v/m*100)+'%'};
   set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);
