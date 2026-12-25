@@ -1,0 +1,142 @@
+// NutriMagic: función única de IA (Gemini). Acciones: "foto" (calorías de un plato), "plan" (menú del día) e "ideas" (3 recetas).
+module.exports = async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const BASE_URL = ['https:', '', 'generativelanguage.googleapis.com', 'v1beta', 'models'].join('/');
+
+  if (req.method === 'GET') return res.status(200).json({ ok: true, keyConfigured: Boolean(apiKey) });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST.' });
+  if (!apiKey) return res.status(500).json({ error: 'Falta GEMINI_API_KEY en Vercel.' });
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const accion = String(body.accion || '');
+    const perfil = body.perfil || {};
+    const resumenPerfil = describirPerfil(perfil);
+
+    let prompt = '';
+    let imagen = null;
+    let usarRazonamiento = false;
+
+    if (accion === 'foto') {
+      let { imageBase64, mimeType } = body;
+      if (!imageBase64) return res.status(400).json({ error: 'No llegó la foto.' });
+      if (imageBase64.includes(',')) {
+        const p = imageBase64.split(',');
+        if (!mimeType && p[0].includes(':')) mimeType = p[0].split(':')[1].split(';')[0];
+        imageBase64 = p[1];
+      }
+      imagen = { mimeType: mimeType || 'image/jpeg', data: imageBase64 };
+      const nota = String(body.nota || '').slice(0, 200);
+      prompt = `Eres nutricionista experto en comida chilena y latinoamericana.
+Analiza la foto del plato (o bebida/snack) y estima porciones y nutrición de forma realista.${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}
+Responde SOLO un JSON con estas claves:
+"nombre": nombre corto del plato (máx 40 caracteres),
+"alimentos": arreglo de objetos {"nombre": string, "porcion": string (ej. "1 taza", "150 g"), "kcal": entero},
+"kcal": entero total,
+"proteina": gramos enteros, "carbohidratos": gramos enteros, "grasa": gramos enteros,
+"comentario": una frase breve y amable (máx 120 caracteres) sobre qué tan bien encaja con su objetivo,
+"es_comida": true/false (false si la foto no muestra comida).
+Perfil del usuario: ${resumenPerfil}`;
+    } else if (accion === 'plan') {
+      usarRazonamiento = true;
+      prompt = `Eres nutricionista chileno. Arma el menú de UN día para este usuario, con alimentos fáciles de encontrar en Chile (supermercado/feria) y respetando su tipo de dieta y enfermedades.
+Perfil: ${resumenPerfil}
+Meta diaria: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g). Ya consumió hoy: ${Number(body.consumidas || 0)} kcal.
+Responde SOLO un JSON: {"comidas":[{"momento":"Desayuno|Colación|Almuerzo|Once|Cena","plato":string,"detalle":string con porciones,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.
+Usa 5 comidas cuya suma se acerque a la meta.`;
+    } else if (accion === 'ideas') {
+      usarRazonamiento = true;
+      const restantes = Number(body.restantes || 0);
+      const momento = String(body.momento || 'cualquier comida').slice(0, 40);
+      prompt = `Eres cocinero y nutricionista chileno. Propón 3 ideas de preparación distintas para ${momento}, sabrosas, fáciles y con ingredientes de Chile, respetando el tipo de dieta y enfermedades del usuario.${restantes > 0 ? ' Cada una idealmente cerca de ' + Math.round(Math.min(restantes, 900)) + ' kcal o menos.' : ''}
+Perfil: ${resumenPerfil}
+Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min"),"kcal":entero,"proteina":entero,"ingredientes":[string],"pasos":[string, máx 5 pasos cortos]}]}.`;
+    } else {
+      return res.status(400).json({ error: 'Acción desconocida.' });
+    }
+
+    const modelos = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+    if (accion === 'foto') modelos.reverse();
+    const errores = [];
+    for (const m of modelos) {
+      const r = await llamar(m, prompt, imagen, !usarRazonamiento);
+      if (r.ok) return res.status(200).json({ ok: true, model: m, data: r.data });
+      errores.push(r.error);
+    }
+    return res.status(502).json({ error: 'La IA no respondió (' + errores.join(' | ').slice(0, 240) + ').' });
+  } catch (err) {
+    const msg = ((err && err.message) || String(err)).replace(/key=[^&\s)]+/gi, 'key=***');
+    return res.status(500).json({ error: 'Error interno: ' + msg });
+  }
+
+  function describirPerfil(p) {
+    const partes = [];
+    if (p.sexo) partes.push('sexo ' + p.sexo);
+    if (p.edad) partes.push(p.edad + ' años');
+    if (p.estatura) partes.push(p.estatura + ' cm');
+    if (p.peso) partes.push(p.peso + ' kg');
+    if (p.pesoMeta) partes.push('peso meta ' + p.pesoMeta + ' kg');
+    if (p.objetivo) partes.push('objetivo: ' + p.objetivo);
+    if (p.dieta) partes.push('dieta: ' + p.dieta);
+    if (p.enfermedades) partes.push('enfermedades/condiciones: ' + p.enfermedades);
+    if (p.noCome) partes.push('no come / alergias: ' + p.noCome);
+    return partes.join(', ') || 'sin datos';
+  }
+
+  function parse(text) {
+    const c = String(text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+    try { return JSON.parse(c); } catch {}
+    const a = c.indexOf('{'), b = c.lastIndexOf('}');
+    if (a !== -1 && b > a) { try { return JSON.parse(c.slice(a, b + 1)); } catch {} }
+    return null;
+  }
+
+  async function llamar(model, prompt, imagen, sinRazonar) {
+    const url = BASE_URL + '/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+    const parts = [{ text: prompt }];
+    if (imagen) parts.push({ inlineData: imagen });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    let resp;
+    try {
+      resp = await fetch(url, {
+        signal: ctrl.signal,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 4096,
+            responseMimeType: 'application/json',
+            ...(sinRazonar ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          }
+        })
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      return { ok: false, error: model + ': ' + (e && e.name === 'AbortError' ? 'tardó mucho' : String(e).slice(0, 60)) };
+    }
+    clearTimeout(timer);
+    if (!resp.ok) {
+      const t = await resp.text();
+      if (sinRazonar && resp.status === 400) return llamar(model, prompt, imagen, false);
+      let d = 'HTTP ' + resp.status;
+      try { d += ': ' + JSON.parse(t).error.message; } catch {}
+      return { ok: false, error: model + ': ' + d.slice(0, 100) };
+    }
+    const j = await resp.json();
+    const cand = j && j.candidates ? j.candidates[0] : null;
+    const ps = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts : [];
+    const txt = ps.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('\n').trim()
+      || ps.filter(p => typeof p.text === 'string').map(p => p.text).join('\n').trim();
+    const data = parse(txt);
+    if (data && typeof data === 'object') return { ok: true, data };
+    return { ok: false, error: model + ': respuesta inválida' };
+  }
+};

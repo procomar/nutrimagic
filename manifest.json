@@ -1,0 +1,16 @@
+{
+  "name": "NutriMagic — Tu plan para bajar de peso",
+  "short_name": "NutriMagic",
+  "description": "Plan personalizado con IA: calorías diarias, foto al plato y recetas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f3ff",
+  "theme_color": "#5b21b6",
+  "lang": "es-CL",
+  "icons": [
+    {"src": "/icon-192.png","sizes": "192x192","type": "image/png","purpose": "any maskable"},
+    {"src": "/icon-512.png","sizes": "512x512","type": "image/png","purpose": "any maskable"}
+  ]
+}
