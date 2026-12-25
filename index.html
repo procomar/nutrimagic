@@ -405,14 +405,18 @@ $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? (opcional)</label><input id="notaFoto" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
   $('btnAnal').onclick=()=>analizar(big,mini);
 });
+let baseFoto=null;
+function escalar(f,el){if(!baseFoto)return;document.querySelectorAll('#porc .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');
+  $('eK').value=Math.round(baseFoto.k*f);$('eP').value=Math.round(baseFoto.p*f);$('eC').value=Math.round(baseFoto.c*f);$('eG').value=Math.round(baseFoto.g*f)}
 async function analizar(big,mini){
   $('btnAnal').disabled=true;$('resFoto').innerHTML=cargando('Leyendo tu plato…');
   try{const d=await ia('foto',{imageBase64:big,mimeType:'image/jpeg',nota:$('notaFoto').value});
     if(d.es_comida===false){$('resFoto').innerHTML='<div class="tip warn">No veo comida en la foto. Intenta de nuevo.</div>';$('btnAnal').disabled=false;return}
     $('btnAnal').classList.add('hide');
     $('resFoto').innerHTML='<h2 style="margin-top:14px">'+esc(d.nombre)+'</h2><table>'+(d.alimentos||[]).map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion)+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>'+
-     '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="eK" type="number" value="'+Math.round(d.kcal||0)+'"></div><div><label>Prot</label><input id="eP" type="number" value="'+Math.round(d.proteina||0)+'"></div><div><label>Carb</label><input id="eC" type="number" value="'+Math.round(d.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="eG" type="number" value="'+Math.round(d.grasa||0)+'"></div></div>'+
+     '<label style="margin-top:10px;display:block">¿Cuánto comiste de eso?</label><div class="chips" id="porc">'+[['¼',.25],['½',.5],['¾',.75],['Todo',1],['1½',1.5],['Doble',2]].map(x=>'<button class="chip'+(x[1]===1?' on':'')+'" onclick="escalar('+x[1]+',this)">'+x[0]+'</button>').join('')+'</div>'+'<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="eK" type="number" value="'+Math.round(d.kcal||0)+'"></div><div><label>Prot</label><input id="eP" type="number" value="'+Math.round(d.proteina||0)+'"></div><div><label>Carb</label><input id="eC" type="number" value="'+Math.round(d.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="eG" type="number" value="'+Math.round(d.grasa||0)+'"></div></div>'+
      (d.comentario?'<div class="tip">💬 '+esc(d.comentario)+'</div>':'')+'<button class="btn" id="btnGuardarFoto">Guardar en mi día</button>';
+    baseFoto={k:+d.kcal||0,p:+d.proteina||0,c:+d.carbohidratos||0,g:+d.grasa||0};
     $('btnGuardarFoto').onclick=()=>{agregar({nombre:d.nombre||'Comida',kcal:+$('eK').value,proteina:+$('eP').value,carbohidratos:+$('eC').value,grasa:+$('eG').value,foto:mini,alimentos:d.alimentos||[],comentario:d.comentario||''});cerrar()};
   }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
 }

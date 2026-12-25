@@ -32,13 +32,21 @@ module.exports = async function handler(req, res) {
       }
       imagen = { mimeType: mimeType || 'image/jpeg', data: imageBase64 };
       const nota = String(body.nota || '').slice(0, 200);
+      usarRazonamiento = true;
       prompt = `Eres nutricionista experto en comida chilena y latinoamericana.
-Analiza la foto del plato (o bebida/snack) y estima porciones y nutrición de forma realista.${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}
+Analiza la foto del plato (o bebida/snack) y estima la cantidad REAL que aparece, no una porción estándar.
+Método obligatorio:
+1. Cuenta las unidades visibles (ej. 3 papas fritas sueltas, 2 rebanadas, media marraqueta). Si son pocas unidades, calcula solo esas.
+2. Estima el tamaño usando referencias de la foto: plato llano ~26 cm, plato de postre ~20 cm, tenedor ~19 cm, cuchara ~15 cm, vaso ~250 ml, mano adulta ~18 cm, servilleta, envase, etc.
+3. Estima los gramos de cada alimento según cuánto ocupa y su grosor, y recién ahí calcula kcal y macros por gramo.
+4. Si se ve un envase con información nutricional o tamaño, úsalo.
+En "porcion" escribe la cantidad estimada en unidades y gramos (ej. "3 papas fritas, ~15 g").${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}
 Responde SOLO un JSON con estas claves:
 "nombre": nombre corto del plato (máx 40 caracteres),
 "alimentos": arreglo de objetos {"nombre": string, "porcion": string (ej. "1 taza", "150 g"), "kcal": entero},
 "kcal": entero total,
 "proteina": gramos enteros, "carbohidratos": gramos enteros, "grasa": gramos enteros,
+"tamano": "pequeña" | "normal" | "grande" según la cantidad vista frente a una porción típica,
 "comentario": una frase breve y amable (máx 120 caracteres) sobre qué tan bien encaja con su objetivo,
 "es_comida": true/false (false si la foto no muestra comida).
 Perfil del usuario: ${resumenPerfil}`;
