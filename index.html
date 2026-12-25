@@ -142,6 +142,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#ede9fe" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
       <div class="in"><span class="big" id="kRest">0</span><span class="sm" id="kRestTxt">kcal disponibles</span></div></div>
     <p class="muted" style="text-align:center" id="kLinea"></p>
+    <p style="text-align:center;font-size:13px;margin-top:4px" id="kRango"></p>
     <div class="macros">
       <div class="mac">Proteína<b id="mP">0 g</b><div class="bar"><i id="bP" style="background:#7c3aed"></i></div></div>
       <div class="mac">Carbos<b id="mC">0 g</b><div class="bar"><i id="bC" style="background:#f59e0b"></i></div></div>
@@ -335,6 +336,7 @@ function pintarHoy(){
   $('kRest').style.color=rest>=0?'':'#ef4444';
   $('ringC').style.strokeDashoffset=465-465*Math.min(1,t.k/meta);
   $('kLinea').textContent=fmt(t.k)+' de '+fmt(meta)+' kcal'+(q?' (incluye +'+fmt(q)+' por actividad 🚶)':'');
+  {const mn=perfil.sexo==='mujer'?1200:1500;$('kRango').innerHTML=meta>mn?'🎯 Come entre <b>'+fmt(mn)+'</b> (mínimo sano) y <b>'+fmt(meta)+'</b> kcal (máximo)':'🎯 Tu máximo es <b>'+fmt(meta)+'</b> kcal, que también es el mínimo sano';}
   const set=(id,b,v,m)=>{$(id).textContent=Math.round(v)+' / '+m+' g';$(b).style.width=Math.min(100,v/m*100)+'%'};
   set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);
   $('fechaHoy').textContent=fd.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
