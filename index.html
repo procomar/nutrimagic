@@ -204,11 +204,6 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <div id="pesoInfo" style="margin-top:10px"></div><div class="chart" id="chartPeso"></div></div>
   <div class="card"><h2>📅 Últimos 7 días</h2><div class="chart" id="chartKcal"></div><div id="tabla7"></div></div>
 </section>
-</main>
-
-<button class="cam hide" id="fab" onclick="abrirCamara()">📸</button>
-<input type="file" id="fileShot" accept="image/*" class="hide">
-<input type="file" id="fileCam" accept="image/*" capture="environment" class="hide">
 <section id="vDatos" class="hide">
   <div class="card"><h2>👤 Mis datos</h2><div id="datosBox"></div></div>
   <div class="card"><h2>🥗 Mi dieta</h2><p class="muted">Cámbiala cuando quieras; tus proteínas, carbos y grasas se ajustan solos.</p>
@@ -218,6 +213,11 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <button class="btn sec" onclick="exportar()">💾 Respaldar mis datos</button>
     <p class="muted" style="margin-top:10px;font-size:12px">NutriMagic da estimaciones. Si tienes una enfermedad, confirma tu plan con tu médico o nutricionista.</p></div>
 </section>
+</main>
+
+<button class="cam hide" id="fab" onclick="abrirCamara()">📸</button>
+<input type="file" id="fileShot" accept="image/*" class="hide">
+<input type="file" id="fileCam" accept="image/*" capture="environment" class="hide">
 <nav id="nav" class="hide">
   <button data-v="vHoy" class="on"><i>🏠</i>Hoy</button>
   <button data-v="vPlan"><i>🍽️</i>Plan</button>
