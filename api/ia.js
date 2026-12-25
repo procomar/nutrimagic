@@ -17,6 +17,8 @@ module.exports = async function handler(req, res) {
     const accion = String(body.accion || '');
     const perfil = body.perfil || {};
     const resumenPerfil = describirPerfil(perfil);
+    const prohibidos = String(perfil.noCome || '').toLowerCase().split(/,|;|\/|\n|\by\b|\be\b/).map(s => s.replace(/alergi[ao]s?( a)?|no como|no come|intoleran\w*( a)?/g, '').trim()).filter(s => s.length >= 3);
+    const prohibidoTxt = prohibidos.length ? '\nALERGIAS / NO COME (PROHIBIDO, ni como ingrediente, salsa, derivado ni trazas): ' + prohibidos.join(', ') + '. Si un plato típico lo lleva, reemplázalo por otro.' : '';
 
     let prompt = '';
     let imagen = null;
@@ -48,15 +50,17 @@ Responde SOLO un JSON con estas claves:
 "proteina": gramos enteros, "carbohidratos": gramos enteros, "grasa": gramos enteros,
 "tamano": "pequeña" | "normal" | "grande" según la cantidad vista frente a una porción típica,
 "comentario": una frase breve y amable (máx 120 caracteres) sobre qué tan bien encaja con su objetivo,
-"es_comida": true/false (false si la foto no muestra comida).
+"es_comida": true/false (false si la foto no muestra comida).${prohibidos.length ? '\nSi el plato podría contener algo de esta lista de alergias del usuario (' + prohibidos.join(', ') + '), el comentario DEBE empezar con "⚠️ Ojo:" y decir cuál.' : ''}
 Perfil del usuario: ${resumenPerfil}`;
     } else if (accion === 'plan') {
       usarRazonamiento = true;
       prompt = `Eres nutricionista chileno. Arma el menú de UN día para este usuario, con alimentos fáciles de encontrar en Chile (supermercado/feria) y respetando su tipo de dieta y enfermedades.
 Perfil: ${resumenPerfil}
-Meta diaria: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g). Ya consumió hoy: ${Number(body.consumidas || 0)} kcal.
-Responde SOLO un JSON: {"comidas":[{"momento":"Desayuno|Colación|Almuerzo|Once|Cena","plato":string,"detalle":string con porciones,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.
-Usa 5 comidas cuya suma se acerque a la meta.`;
+Meta diaria OBLIGATORIA: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g).
+Es el menú del DÍA COMPLETO: exactamente 5 comidas en este orden: Desayuno, Colación, Almuerzo, Once, Cena.
+La suma de kcal de las 5 comidas DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal. Nunca menos. Ajusta las porciones para llegar.
+Reparto guía: desayuno 25%, colación 10%, almuerzo 35%, once 15%, cena 15%.${prohibidoTxt}
+Responde SOLO un JSON: {"comidas":[{"momento":string,"plato":string,"detalle":string con porciones en g o unidades,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.`;
     } else if (accion === 'pasos') {
       let { imageBase64, mimeType } = body;
       if (!imageBase64) return res.status(400).json({ error: 'No llegó la imagen.' });
@@ -68,7 +72,7 @@ Responde SOLO un JSON: {"pasos": entero (0 si no aparece), "distancia_km": núme
       usarRazonamiento = true;
       const restantes = Number(body.restantes || 0);
       const momento = String(body.momento || 'cualquier comida').slice(0, 40);
-      prompt = `Eres cocinero y nutricionista chileno. Propón 3 ideas de preparación distintas para ${momento}, sabrosas, fáciles y con ingredientes de Chile, respetando el tipo de dieta y enfermedades del usuario.${restantes > 0 ? ' Cada una idealmente cerca de ' + Math.round(Math.min(restantes, 900)) + ' kcal o menos.' : ''}
+      prompt = `Eres cocinero y nutricionista chileno. Propón 3 ideas de preparación distintas para ${momento}, sabrosas, fáciles y con ingredientes de Chile, respetando el tipo de dieta y enfermedades del usuario.${prohibidoTxt}${restantes > 0 ? ' Cada una idealmente cerca de ' + Math.round(Math.min(restantes, 900)) + ' kcal o menos.' : ''}
 Perfil: ${resumenPerfil}
 Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min"),"kcal":entero,"proteina":entero,"ingredientes":[string],"pasos":[string, máx 5 pasos cortos]}]}.`;
     } else {
@@ -78,11 +82,51 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const modelos = accion === 'foto' ? ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemma-3-27b-it'] : ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemma-3-27b-it'];
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
-    for (const m of modelos) {
-      let r = await llamar(m, prompt, imagen, !usarRazonamiento);
-      if (!r.ok && /503|high demand|overloaded/i.test(r.error)) { await new Promise(s => setTimeout(s, 1500)); r = await llamar(m, prompt, imagen, !usarRazonamiento); }
-      if (r.ok) return res.status(200).json({ ok: true, model: m, data: r.data, avisos: errores });
-      errores.push(r.error);
+    async function ejecutar(pr) {
+      for (const m of modelos) {
+        let r = await llamar(m, pr, imagen, !usarRazonamiento);
+        if (!r.ok && /503|high demand|overloaded/i.test(r.error)) { await new Promise(s => setTimeout(s, 1500)); r = await llamar(m, pr, imagen, !usarRazonamiento); }
+        if (r.ok) return { ok: true, model: m, data: r.data };
+        errores.push(r.error);
+      }
+      return { ok: false };
+    }
+    function problemas(data) {
+      const out = [];
+      if (accion === 'plan') {
+        const meta = Number(perfil.metaKcal || 0);
+        const tot = (data.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0);
+        if (meta && (tot < meta * 0.93 || tot > meta * 1.07)) out.push('La suma dio ' + tot + ' kcal y debe estar entre ' + Math.round(meta * 0.95) + ' y ' + Math.round(meta * 1.05) + ' kcal. Corrige las porciones.');
+        if ((data.comidas || []).length < 5) out.push('Deben ser 5 comidas: Desayuno, Colación, Almuerzo, Once, Cena.');
+      }
+      if (prohibidos.length && accion !== 'foto' && accion !== 'pasos') {
+        const txt = JSON.stringify(data).toLowerCase();
+        const L = 'a-záéíóúüñ';
+        const hits = prohibidos.filter(w => { const base = w.replace(/(es|s)$/, ''); const formas = [w, base, base + 's', base + 'es'].filter(x => x.length >= 3);
+          return formas.some(f => new RegExp('(^|[^' + L + '])' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^' + L + ']|$)').test(txt)); });
+        if (hits.length) out.push('Incluiste alimentos PROHIBIDOS por alergia: ' + hits.join(', ') + '. Quítalos por completo.');
+      }
+      return out;
+    }
+    let pr = prompt, ultimo = null;
+    for (let intento = 0; intento < 3; intento++) {
+      const r = await ejecutar(pr);
+      if (!r.ok) break;
+      const prob = problemas(r.data);
+      if (!prob.length) return res.status(200).json({ ok: true, model: r.model, data: r.data, avisos: errores });
+      ultimo = { r, prob };
+      pr = prompt + '\n\nTu respuesta anterior tuvo errores: ' + prob.join(' ') + ' Entrega una versión corregida.';
+    }
+    if (ultimo) {
+      const alergia = ultimo.prob.some(p => /PROHIBIDOS/.test(p));
+      if (alergia) return res.status(422).json({ error: 'La IA propuso algo con un alimento al que eres alérgico, así que no lo muestro. Pide otro de nuevo.' });
+      if (accion === 'plan') {
+        const meta = Number(perfil.metaKcal || 0), d = ultimo.r.data;
+        const tot = (d.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0);
+        if (meta && tot > 0) { const f = meta / tot; (d.comidas || []).forEach(x => { x.kcal = Math.round((Number(x.kcal) || 0) * f); if (Math.abs(f - 1) > 0.07) x.detalle = (x.detalle || '') + (f > 1 ? ' (porción aumentada ×' : ' (porción reducida ×') + f.toFixed(1) + ')'; }); }
+        return res.status(200).json({ ok: true, model: ultimo.r.model, data: d, avisos: errores.concat(ultimo.prob) });
+      }
+      return res.status(200).json({ ok: true, model: ultimo.r.model, data: ultimo.r.data, avisos: errores.concat(ultimo.prob) });
     }
     return res.status(502).json({ error: 'La IA de Google está muy ocupada en este momento. Intenta de nuevo en unos minutos.', detalle: errores.join(' | ').slice(0, 400) });
   } catch (err) {

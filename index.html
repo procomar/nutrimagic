@@ -394,14 +394,14 @@ async function ia(accion,extra){
 const cargando=t=>'<div class="magic"><span class="w">🪄</span>'+t+'</div>';
 async function pedirMenu(){
   $('btnMenu').disabled=true;$('menuBox').innerHTML=cargando('Preparando tu menú…');
-  try{const d=await ia('plan',{consumidas:totales(hoyStr()).k});LS.set('menu',{f:hoyStr(),d});pintarMenu(d)}
+  try{const d=await ia('plan',{});LS.set('menu',{f:hoyStr(),d});pintarMenu(d)}
   catch(e){$('menuBox').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>'}
   $('btnMenu').disabled=false;$('btnMenu').textContent='🔄 Otro menú';
 }
 function pintarMenu(d){
   const c=d.comidas||[];const tot=c.reduce((a,x)=>a+(+x.kcal||0),0);
   $('menuBox').innerHTML='<table>'+c.map(x=>'<tr><td><b>'+esc(x.momento)+'</b><br>'+esc(x.plato)+'<br><span class="muted" style="font-size:12px">'+esc(x.detalle)+'</span></td><td style="text-align:right;white-space:nowrap">'+fmt(x.kcal)+'</td></tr>').join('')+
-   '<tr><th>Total</th><th style="text-align:right">'+fmt(tot)+' kcal</th></tr></table>'+(d.consejo?'<div class="tip">💡 '+esc(d.consejo)+'</div>':'');
+   '<tr><th>Total del día</th><th style="text-align:right">'+fmt(tot)+' kcal<br><span class="muted" style="font-weight:400;font-size:12px">tu meta: '+fmt(perfil.metaKcal)+'</span></th></tr></table>'+(d.consejo?'<div class="tip">💡 '+esc(d.consejo)+'</div>':'');
 }
 async function pedirIdeas(){
   $('btnIdeas').disabled=true;$('ideasBox').innerHTML=cargando('Buscando recetas…');
