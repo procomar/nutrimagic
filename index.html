@@ -324,8 +324,26 @@ function pintarHoy(){
   set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);
   $('fechaHoy').textContent=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
   const l=comidasDe(f);
-  $('listaHoy').innerHTML=l.length?l.map((c,i)=>'<div class="meal">'+(c.foto?'<img src="'+c.foto+'">':'<img alt="">')+'<div class="x"><b>'+esc(c.nombre)+'</b><span>'+esc(c.hora)+' · P '+Math.round(c.proteina||0)+' · C '+Math.round(c.carbohidratos||0)+' · G '+Math.round(c.grasa||0)+'</span></div><span class="k">'+fmt(c.kcal)+'</span><button class="del" onclick="borrar('+i+')">✕</button></div>').join('')
+  $('listaHoy').innerHTML=l.length?l.map((c,i)=>'<div class="meal" onclick="verComida('+i+')" style="cursor:pointer">'+(c.foto?'<img src="'+c.foto+'">':'<img alt="">')+'<div class="x"><b>'+esc(c.nombre)+'</b><span>'+esc(c.hora)+' · P '+Math.round(c.proteina||0)+' · C '+Math.round(c.carbohidratos||0)+' · G '+Math.round(c.grasa||0)+'</span></div><span class="k">'+fmt(c.kcal)+'</span><button class="del" onclick="event.stopPropagation();borrar('+i+')">✕</button></div>').join('')+'<p class="muted" style="font-size:12px;margin-top:6px">Toca una comida para ver el detalle o corregirla.</p>'
     :'<p class="muted">Aún nada. Sácale una foto a tu próximo plato y la magia cuenta las calorías.</p>';
+}
+function verComida(i){const f=hoyStr(),c=comidasDe(f)[i];if(!c)return;
+  abrir((c.foto?'<img class="prev" src="'+c.foto+'">':'')+'<label>Nombre</label><input id="vN" value="'+esc(c.nombre)+'">'+
+   ((c.alimentos||[]).length?'<table style="margin-top:8px">'+c.alimentos.map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion||'')+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>':'')+
+   '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="vK" type="number" value="'+Math.round(c.kcal||0)+'"></div><div><label>Prot</label><input id="vP" type="number" value="'+Math.round(c.proteina||0)+'"></div><div><label>Carb</label><input id="vC" type="number" value="'+Math.round(c.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="vG" type="number" value="'+Math.round(c.grasa||0)+'"></div></div>'+
+   (c.comentario?'<div class="tip">💬 '+esc(c.comentario)+'</div>':'')+
+   '<button class="btn" id="vGuardar">💾 Guardar cambios</button>'+
+   '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><input id="vCorr" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button>'+
+   '<button class="btn sec" style="color:#b91c1c;background:#fee2e2" id="vBorrar">🗑️ Borrar comida</button><button class="btn sec" onclick="cerrar()">Cerrar</button><div id="vRes"></div>');
+  $('vGuardar').onclick=()=>{Object.assign(c,{nombre:$('vN').value.trim()||c.nombre,kcal:+$('vK').value,proteina:+$('vP').value,carbohidratos:+$('vC').value,grasa:+$('vG').value});LS.set('diario',diario);pintarHoy();cerrar()};
+  $('vBorrar').onclick=()=>{cerrar();borrar(i)};
+  $('vRecalc').onclick=async()=>{const corr=$('vCorr').value.trim();if(!corr){$('vCorr').focus();return}
+    $('vRecalc').disabled=true;$('vRes').innerHTML=cargando('Recalculando…');
+    try{const desc=c.nombre+((c.alimentos||[]).length?' ('+c.alimentos.map(a=>a.nombre+' '+(a.porcion||'')).join(', ')+')':'');
+      const d=await ia('foto',{imageBase64:PIXEL,mimeType:'image/png',nota:'No hay foto real. Comida registrada antes: '+desc+'. Corrección del usuario, que manda sobre lo anterior: '+corr+'. Recalcula la comida completa. Marca es_comida true.'});
+      Object.assign(c,{nombre:d.nombre||c.nombre,kcal:+d.kcal||0,proteina:+d.proteina||0,carbohidratos:+d.carbohidratos||0,grasa:+d.grasa||0,alimentos:d.alimentos||c.alimentos,comentario:d.comentario||''});
+      LS.set('diario',diario);pintarHoy();verComida(i)}
+    catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false}};
 }
 function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=hoyStr();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
 
@@ -366,7 +384,7 @@ async function pedirIdeas(){
 // ---------- foto ----------
 function abrirCamara(){$('fileCam').value='';$('fileCam').click()}
 $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  const big=await reducir(f,1280,0.82),mini=await reducir(f,160,0.7);
+  const big=await reducir(f,1280,0.82),mini=await reducir(f,320,0.7);
   abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? (opcional)</label><input id="notaFoto" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
   $('btnAnal').onclick=()=>analizar(big,mini);
 });
@@ -378,7 +396,7 @@ async function analizar(big,mini){
     $('resFoto').innerHTML='<h2 style="margin-top:14px">'+esc(d.nombre)+'</h2><table>'+(d.alimentos||[]).map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion)+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>'+
      '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="eK" type="number" value="'+Math.round(d.kcal||0)+'"></div><div><label>Prot</label><input id="eP" type="number" value="'+Math.round(d.proteina||0)+'"></div><div><label>Carb</label><input id="eC" type="number" value="'+Math.round(d.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="eG" type="number" value="'+Math.round(d.grasa||0)+'"></div></div>'+
      (d.comentario?'<div class="tip">💬 '+esc(d.comentario)+'</div>':'')+'<button class="btn" id="btnGuardarFoto">Guardar en mi día</button>';
-    $('btnGuardarFoto').onclick=()=>{agregar({nombre:d.nombre||'Comida',kcal:+$('eK').value,proteina:+$('eP').value,carbohidratos:+$('eC').value,grasa:+$('eG').value,foto:mini});cerrar()};
+    $('btnGuardarFoto').onclick=()=>{agregar({nombre:d.nombre||'Comida',kcal:+$('eK').value,proteina:+$('eP').value,carbohidratos:+$('eC').value,grasa:+$('eG').value,foto:mini,alimentos:d.alimentos||[],comentario:d.comentario||''});cerrar()};
   }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
 }
 function abrirManual(){
