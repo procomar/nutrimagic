@@ -413,8 +413,7 @@ $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 });
 let baseFoto=null,factorFoto=1,ctxG=null;
 function gDe(a){if(+a.gramos)return +a.gramos;const m=String(a.porcion||'').match(/(\d+(?:[.,]\d+)?)\s*(g|gr|ml)\b/i);return m?+m[1].replace(',','.'):0}
-function tablaAlim(list){return '<p class="muted" style="font-size:12px;margin-top:8px">¿El peso no calza? Cambia los gramos y se recalcula.</p><table>'+list.map((a,i)=>{const g=gDe(a);
-  return '<tr><td>'+esc(a.nombre)+'<br><span class="muted" style="font-size:12px">'+esc(a.porcion||'')+'</span></td><td style="width:86px">'+(g?'<input type="number" inputmode="numeric" value="'+Math.round(g)+'" style="padding:6px;font-size:14px" onchange="ajustarG('+i+',this.value)"><span class="muted" style="font-size:11px"> g</span>':'')+'</td><td style="text-align:right;width:56px" id="ak'+i+'">'+fmt(a.kcal)+'</td></tr>'}).join('')+'</table>'}
+function tablaAlim(list){return '<table style="margin-top:8px">'+list.map((a,i)=>'<tr><td>'+esc(a.nombre)+'<br><span class="muted" style="font-size:12px">'+esc(a.porcion||'')+'</span></td><td style="text-align:right;width:60px">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>'}
 function ajustarG(i,v){const x=ctxG;if(!x)return;const a=x.list[i],g0=gDe(a),g=+v;if(!g0||!(g>0))return;
   const k0=+a.kcal||0,k1=Math.round(k0*g/g0);a.kcal=k1;a.gramos=g;a.porcion=String(a.porcion||'').replace(/\d+(?:[.,]\d+)?\s*(g|gr|ml)\b/i,g+' $1');
   const b=x.base,t0=b.k||1,t1=Math.max(0,b.k-k0+k1),s=t1/t0;b.k=t1;b.p*=s;b.c*=s;b.g*=s;$('ak'+i).textContent=fmt(k1);x.refresh()}
