@@ -78,9 +78,16 @@ th{color:var(--s);font-weight:500;font-size:12px}
 .chart{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
 .chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--s)}
 .chart div i{width:100%;border-radius:6px 6px 0 0;background:var(--m2);display:block}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,#d4eefc 0%,#d6f2ee 50%,#c9efd6 100%);transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:150px;height:150px;border-radius:34px;box-shadow:0 10px 30px rgba(109,40,217,.35);animation:pop .7s ease}
+#splash b{font-size:44px;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,#6d28d9,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
+<div id="splash"><b>Nutri</b><img src="/icon-512.png" alt=""><b>Magic</b></div>
+<script>window.addEventListener("load",()=>setTimeout(()=>{const s=document.getElementById("splash");s.classList.add("out");setTimeout(()=>s.remove(),600)},1300))</script>
 <header><h1>NutriMagic</h1><p id="saludo">Tu plan con un toque de magia</p></header>
 <main>
 
