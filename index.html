@@ -156,6 +156,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
       <div class="mac">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ef4444"></i></div></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px"><span>🔄 Dieta:</span><select id="selDietaHoy" onchange="cambiarDieta(this.value)" style="flex:1"></select></div>
+    <p class="muted" id="reglaDieta" style="font-size:12px;margin-top:6px"></p>
   </div>
   <div class="card">
     <h2><span id="tituloComi">Hoy comí</span> <span class="muted" id="fechaHoy"></span></h2>
@@ -317,7 +318,8 @@ function guardarPerfil(){
   iniciar();ver('vPlan');
 }
 const DIETAS=[['mixta equilibrada','🍽️ Mixta'],['alta en proteína','🥩 Proteica'],['baja en carbohidratos','🥑 Baja en carbos'],['keto (cetogénica)','🥓 Keto'],['alta en carbohidratos (deportista)','🍝 Con carbohidratos'],['vegetariana','🥚 Vegetariana'],['vegana','🌱 Vegana'],['mediterránea','🫒 Mediterránea']];
-function opcDietas(){const h=DIETAS.map(x=>'<option value="'+x[0]+'"'+(perfil&&x[0]===perfil.dieta?' selected':'')+'>'+x[1]+'</option>').join('');['selDieta','selDietaHoy'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h})}
+const REGLAS={'mixta equilibrada':'Grasa 30 % (rango sano 20–35 %), carbos el resto · IOM','alta en proteína':'Proteína hasta 35 % de las kcal · ISSN 2026','baja en carbohidratos':'Carbos bajo 130 g y bajo 26 % · StatPearls','keto (cetogénica)':'Carbos 20–50 g (usamos 25 g), grasa 60–75 % · StatPearls/Harvard','alta en carbohidratos (deportista)':'Carbos ~45–55 %, grasa 22 % · IOM','vegetariana':'Proteína +10 % por menor digestibilidad · Nutrients 2022','vegana':'Proteína +20 % por menor digestibilidad · Nutrients 2022','mediterránea':'Grasa 35–40 % (aceite de oliva) · StatPearls'};
+function opcDietas(){const rg=$('reglaDieta');if(rg&&perfil)rg.textContent='📚 Regla: '+(REGLAS[perfil.dieta]||REGLAS['mixta equilibrada']);const h=DIETAS.map(x=>'<option value="'+x[0]+'"'+(perfil&&x[0]===perfil.dieta?' selected':'')+'>'+x[1]+'</option>').join('');['selDieta','selDietaHoy'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h})}
 function cambiarDieta(v){if(!perfil||!v||v===perfil.dieta)return;const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;
   const d=Object.assign({},perfil,{dieta:v,peso:act});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);LS.set('menu',null);
   $('menuBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú» para tu menú nuevo.</div>';opcDietas();pintarHoy();pintarPlan()}
