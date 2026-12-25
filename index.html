@@ -282,14 +282,18 @@ function calcular(d){
   if(kcal<minimo){aviso=(aviso?aviso+' ':'')+'Para no pasar hambre ni perder músculo, tu mínimo es '+minimo+' kcal.';kcal=minimo}
   kcal=Math.round(kcal/10)*10;
   let protKg=d.objetivo==='hacer músculo'?2:(d.objetivo==='mantener peso y comer sano'?1.4:1.8);
-  if(/proteína/.test(d.dieta))protKg+=0.2;
+  const dt=d.dieta||'';
+  // ajuste por estilo de dieta: proteína (g/kg), % grasa y tope de carbos
+  const AJ={'alta en proteína':[0.4,0.25,0],'baja en carbohidratos':[0.1,0.40,130],'keto (cetogénica)':[0,0,25],'alta en carbohidratos (deportista)':[-0.2,0.20,0],
+    'vegetariana':[-0.2,0.30,0],'vegana':[-0.3,0.30,0],'mediterránea':[0,0.35,0],'mixta equilibrada':[0,0.28,0]};
+  const aj=AJ[dt]||[0,0.28,0];
+  protKg=Math.max(1.2,protKg+aj[0]);
   const refPeso=Math.min(peso,(+d.pesoMeta||peso)+10);
   let prot=Math.round(refPeso*protKg);
-  let grasaPct=/baja en carb/.test(d.dieta)?0.40:/alta en carb/.test(d.dieta)?0.22:/mediterr/.test(d.dieta)?0.35:0.28;
-  let grasa=Math.round(kcal*grasaPct/9);
-  let carb=Math.max(40,Math.round((kcal-prot*4-grasa*9)/4));
-  if(/baja en carb/.test(d.dieta)&&carb>130){carb=130;grasa=Math.round((kcal-prot*4-carb*4)/9)}
-  if(/keto/.test(d.dieta)){carb=25;prot=Math.min(prot,Math.round(kcal*0.30/4));grasa=Math.round((kcal-prot*4-carb*4)/9)}
+  let carb,grasa;
+  if(/keto/.test(dt)){carb=25;prot=Math.min(prot,Math.round(kcal*0.25/4));grasa=Math.round((kcal-prot*4-carb*4)/9)}
+  else{grasa=Math.round(kcal*aj[1]/9);carb=Math.max(40,Math.round((kcal-prot*4-grasa*9)/4));
+    if(aj[2]&&carb>aj[2]){carb=aj[2];grasa=Math.round((kcal-prot*4-carb*4)/9)}}
   return{tmb:Math.round(tmb),tdee:Math.round(tdee),metaKcal:kcal,metaProt:prot,metaCarb:carb,metaGrasa:grasa,ritmo:+ritmo.toFixed(2),aviso};
 }
 function leerForm(){
@@ -312,7 +316,7 @@ function guardarPerfil(){
 const DIETAS=[['mixta equilibrada','🍽️ Mixta'],['alta en proteína','🥩 Proteica'],['baja en carbohidratos','🥑 Baja en carbos'],['keto (cetogénica)','🥓 Keto'],['alta en carbohidratos (deportista)','🍝 Con carbohidratos'],['vegetariana','🥚 Vegetariana'],['vegana','🌱 Vegana'],['mediterránea','🫒 Mediterránea']];
 function cambiarDieta(v){if(!perfil||!v||v===perfil.dieta)return;const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;
   const d=Object.assign({},perfil,{dieta:v,peso:act});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);LS.set('menu',null);
-  $('menuBox').innerHTML='<div class="tip ok">Listo, ahora tu dieta es '+esc(v)+'. Toca «Armar menú» para tu menú nuevo.</div>';pintarPlan()}
+  $('menuBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú» para tu menú nuevo.</div>';pintarPlan()}
 function editarPerfil(){
   const p=perfil;$('fNombre').value=p.nombre||'';$('fEdad').value=p.edad;$('fEst').value=p.estatura;$('fPeso').value=p.peso;$('fAct').value=String(p.actividad);
   $('fMeta').value=p.pesoMeta||'';$('fSem').value=p.semanas||'';$('fNo').value=p.noCome||'';
