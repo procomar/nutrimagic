@@ -81,7 +81,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const errores = [];
     for (const m of modelos) {
       const r = await llamar(m, prompt, imagen, !usarRazonamiento);
-      if (r.ok) return res.status(200).json({ ok: true, model: m, data: r.data });
+      if (r.ok) return res.status(200).json({ ok: true, model: m, data: r.data, avisos: errores });
       errores.push(r.error);
     }
     return res.status(502).json({ error: 'La IA no respondió (' + errores.join(' | ').slice(0, 240) + ').' });
