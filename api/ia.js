@@ -130,7 +130,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
             temperature: 0.4,
             maxOutputTokens: 8192,
             responseMimeType: 'application/json',
-            ...(sinRazonar ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+            thinkingConfig: { thinkingBudget: sinRazonar ? 0 : 1024 }
           }
         })
       });
