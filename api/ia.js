@@ -19,6 +19,7 @@ module.exports = async function handler(req, res) {
     const resumenPerfil = describirPerfil(perfil);
     const prohibidos = String(perfil.noCome || '').toLowerCase().split(/,|;|\/|\n|\by\b|\be\b/).map(s => s.replace(/alergi[ao]s?( a)?|no como|no come|intoleran\w*( a)?/g, '').trim()).filter(s => s.length >= 3);
     const prohibidoTxt = prohibidos.length ? '\nALERGIAS / NO COME (PROHIBIDO, ni como ingrediente, salsa, derivado ni trazas): ' + prohibidos.join(', ') + '. Si un plato típico lo lleva, reemplázalo por otro.' : '';
+    const ketoTxt = /keto/i.test(String(perfil.dieta || '')) ? '\nDIETA KETO (cetogénica) OBLIGATORIA: máximo ' + (perfil.metaCarb || 25) + ' g de carbohidratos en TODO el día. PROHIBIDO pan, marraqueta, hallulla, arroz, papas, fideos, legumbres, choclo, avena, cereales, azúcar, miel, jugos, frutas dulces y harinas. Usa carnes, pollo, pescado, huevos, quesos, palta, aceite de oliva, frutos secos y verduras bajas en carbohidratos. En cada plato indica los g de carbohidratos.' : '';
 
     let prompt = '';
     let imagen = null;
@@ -59,7 +60,7 @@ Perfil: ${resumenPerfil}
 Meta diaria OBLIGATORIA: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g).
 Es el menú del DÍA COMPLETO: exactamente 5 comidas en este orden: Desayuno, Colación, Almuerzo, Once, Cena.
 La suma de kcal de las 5 comidas DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal. Nunca menos. Ajusta las porciones para llegar.
-Reparto guía: desayuno 25%, colación 10%, almuerzo 35%, once 15%, cena 15%.${prohibidoTxt}
+Reparto guía: desayuno 25%, colación 10%, almuerzo 35%, once 15%, cena 15%.${prohibidoTxt}${ketoTxt}
 Responde SOLO un JSON: {"comidas":[{"momento":string,"plato":string,"detalle":string con porciones en g o unidades,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.`;
     } else if (accion === 'pasos') {
       let { imageBase64, mimeType } = body;
@@ -72,7 +73,7 @@ Responde SOLO un JSON: {"pasos": entero (0 si no aparece), "distancia_km": núme
       usarRazonamiento = true;
       const restantes = Number(body.restantes || 0);
       const momento = String(body.momento || 'cualquier comida').slice(0, 40);
-      prompt = `Eres cocinero y nutricionista chileno. Propón 3 ideas de preparación distintas para ${momento}, sabrosas, fáciles y con ingredientes de Chile, respetando el tipo de dieta y enfermedades del usuario.${prohibidoTxt}${restantes > 0 ? ' Cada una idealmente cerca de ' + Math.round(Math.min(restantes, 900)) + ' kcal o menos.' : ''}
+      prompt = `Eres cocinero y nutricionista chileno. Propón 3 ideas de preparación distintas para ${momento}, sabrosas, fáciles y con ingredientes de Chile, respetando el tipo de dieta y enfermedades del usuario.${prohibidoTxt}${ketoTxt}${restantes > 0 ? ' Cada una idealmente cerca de ' + Math.round(Math.min(restantes, 900)) + ' kcal o menos.' : ''}
 Perfil: ${resumenPerfil}
 Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min"),"kcal":entero,"proteina":entero,"ingredientes":[string],"pasos":[string, máx 5 pasos cortos]}]}.`;
     } else {

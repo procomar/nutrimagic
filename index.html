@@ -128,7 +128,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
       <h2>¿Qué tipo de alimentación prefieres?</h2>
       <div class="chips" data-f="dieta">
         <span class="chip" data-v="mixta equilibrada">🍽️ Mixta</span><span class="chip" data-v="alta en proteína">🥩 Proteica</span><span class="chip" data-v="baja en carbohidratos">🥑 Baja en carbos</span>
-        <span class="chip" data-v="alta en carbohidratos (deportista)">🍝 Con carbohidratos</span><span class="chip" data-v="vegetariana">🥚 Vegetariana</span><span class="chip" data-v="vegana">🌱 Vegana</span><span class="chip" data-v="mediterránea">🫒 Mediterránea</span></div>
+        <span class="chip" data-v="alta en carbohidratos (deportista)">🍝 Con carbohidratos</span><span class="chip" data-v="vegetariana">🥚 Vegetariana</span><span class="chip" data-v="vegana">🌱 Vegana</span><span class="chip" data-v="mediterránea">🫒 Mediterránea</span><span class="chip" data-v="keto (cetogénica)">🥓 Keto</span></div>
       <div id="resumenPlan"></div>
       <div class="row"><button class="btn sec" onclick="paso(2)">Atrás</button><button class="btn" onclick="guardarPerfil()">✨ Crear mi plan</button></div>
     </div>
@@ -166,6 +166,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
 <!-- PLAN -->
 <section id="vPlan" class="hide">
   <div class="card"><h2>Mi plan</h2><div id="planResumen"></div></div>
+  <div class="card"><h2>🔄 Estilo de dieta</h2><p class="muted">Cámbialo cuando quieras; tu meta y tu menú se ajustan.</p><select id="selDieta" onchange="cambiarDieta(this.value)" style="width:100%;margin-top:8px"></select></div>
   <div class="card"><h2>🍽️ Menú de hoy</h2><p class="muted">La IA arma tu día según tu meta y tu tipo de dieta.</p><div id="menuBox"></div><button class="btn" id="btnMenu" onclick="pedirMenu()">✨ Armar menú</button></div>
   <div class="card"><h2>👩‍🍳 3 ideas para cocinar</h2>
     <select id="ideaMomento"><option>almuerzo</option><option>cena</option><option>desayuno</option><option>once</option><option>colación</option></select>
@@ -288,6 +289,7 @@ function calcular(d){
   let grasa=Math.round(kcal*grasaPct/9);
   let carb=Math.max(40,Math.round((kcal-prot*4-grasa*9)/4));
   if(/baja en carb/.test(d.dieta)&&carb>130){carb=130;grasa=Math.round((kcal-prot*4-carb*4)/9)}
+  if(/keto/.test(d.dieta)){carb=25;prot=Math.min(prot,Math.round(kcal*0.30/4));grasa=Math.round((kcal-prot*4-carb*4)/9)}
   return{tmb:Math.round(tmb),tdee:Math.round(tdee),metaKcal:kcal,metaProt:prot,metaCarb:carb,metaGrasa:grasa,ritmo:+ritmo.toFixed(2),aviso};
 }
 function leerForm(){
@@ -307,6 +309,10 @@ function guardarPerfil(){
   if(!pesos.length||pesos[pesos.length-1].f!==hoyStr()){pesos.push({f:hoyStr(),kg:d.peso});LS.set('pesos',pesos)}
   iniciar();ver('vPlan');
 }
+const DIETAS=[['mixta equilibrada','🍽️ Mixta'],['alta en proteína','🥩 Proteica'],['baja en carbohidratos','🥑 Baja en carbos'],['keto (cetogénica)','🥓 Keto'],['alta en carbohidratos (deportista)','🍝 Con carbohidratos'],['vegetariana','🥚 Vegetariana'],['vegana','🌱 Vegana'],['mediterránea','🫒 Mediterránea']];
+function cambiarDieta(v){if(!perfil||!v||v===perfil.dieta)return;const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;
+  const d=Object.assign({},perfil,{dieta:v,peso:act});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);LS.set('menu',null);
+  $('menuBox').innerHTML='<div class="tip ok">Listo, ahora tu dieta es '+esc(v)+'. Toca «Armar menú» para tu menú nuevo.</div>';pintarPlan()}
 function editarPerfil(){
   const p=perfil;$('fNombre').value=p.nombre||'';$('fEdad').value=p.edad;$('fEst').value=p.estatura;$('fPeso').value=p.peso;$('fAct').value=String(p.actividad);
   $('fMeta').value=p.pesoMeta||'';$('fSem').value=p.semanas||'';$('fNo').value=p.noCome||'';
@@ -385,6 +391,8 @@ function pintarPlan(){
     txt+='<div class="tip ok">Bajando ~'+p.ritmo+' kg por semana llegas a '+p.pesoMeta+' kg cerca del '+fin.toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})+'.</div>'}
   if(p.aviso)txt+='<div class="tip warn">'+esc(p.aviso)+'</div>';
   $('planResumen').innerHTML=txt;
+  const sd=$('selDieta');if(sd){sd.innerHTML=DIETAS.map(x=>'<option value="'+x[0]+'"'+(x[0]===p.dieta?' selected':'')+'>'+x[1]+'</option>').join('');}
+  if(/keto/.test(p.dieta||''))$('planResumen').innerHTML+='<div class="tip">🥓 Keto: máximo ~'+p.metaCarb+' g de carbohidratos al día. Sin pan, arroz, papas, fideos, legumbres, azúcar ni frutas dulces.</div>';
   const m=LS.get('menu',null);if(m&&m.f===hoyStr())pintarMenu(m.d);
 }
 async function ia(accion,extra){
