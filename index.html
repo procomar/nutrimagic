@@ -3,28 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5b21b6">
+<meta name="theme-color" content="#15803d">
 <title>NutriMagic</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
-:root{--m:#6d28d9;--m2:#a855f7;--o:#f59e0b;--v:#10b981;--r:#ef4444;--bg:#f5f3ff;--c:#fff;--t:#1f1b2e;--s:#6b6880;--b:#e9e5f5}
+:root{--m:#15803d;--m2:#22c55e;--o:#f59e0b;--v:#10b981;--r:#ef4444;--bg:#f0fdf4;--c:#fff;--t:#1f1b2e;--s:#6b6880;--b:#dcefe2}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px;min-height:100vh}
-header{background:linear-gradient(135deg,#4c1d95,#7c3aed 55%,#c026d3);color:#fff;padding:18px 18px 22px;border-radius:0 0 24px 24px;position:relative;overflow:hidden}
-header:after{content:"✨";position:absolute;right:16px;top:12px;font-size:28px;opacity:.85}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#f0fdf4 0%,#ecfeff 55%,#e0f2fe 100%) fixed;color:var(--t);padding-bottom:84px;min-height:100vh}
+body:before{content:"";position:fixed;left:50%;top:58%;width:78vw;max-width:420px;aspect-ratio:1;transform:translate(-50%,-50%) rotate(-12deg);background:url(/marca.png) center/contain no-repeat;opacity:.07;pointer-events:none;z-index:0}
+main,header{position:relative;z-index:1}
+.card{background:rgba(255,255,255,.92)!important}
+header{background:linear-gradient(135deg,#065f46,#16a34a 55%,#84cc16);color:#fff;padding:18px 18px 22px;border-radius:0 0 24px 24px;position:relative;overflow:hidden}
+header:after{content:"🥗";position:absolute;right:16px;top:12px;font-size:28px;opacity:.85}
 header h1{font-size:22px;letter-spacing:.3px}
 header p{opacity:.85;font-size:13px;margin-top:2px}
 main{padding:14px}
-.card{background:var(--c);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(76,29,149,.07)}
+.card{background:var(--c);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(6,95,70,.08)}
 .card h2{font-size:16px;margin-bottom:10px}
 label{display:block;font-size:13px;color:var(--s);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--b);border-radius:12px;font-size:16px;background:#fff;color:var(--t)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--m2)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;font-size:16px;font-weight:600;background:linear-gradient(135deg,var(--m),var(--m2));color:#fff;margin-top:14px;cursor:pointer}
-.btn.sec{background:#ede9fe;color:var(--m)}
+.btn.sec{background:#dcfce7;color:var(--m)}
 .btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin-top:0}
 .btn:disabled{opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -55,12 +58,12 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-
 nav button{background:none;border:0;font-size:11px;color:var(--s);display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}
 nav button i{font-style:normal;font-size:22px}
 nav button.on{color:var(--m);font-weight:600}
-.cam{position:fixed;right:18px;bottom:82px;width:64px;height:64px;border-radius:50%;border:0;background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(236,72,153,.4);z-index:6}
+.cam{position:fixed;right:18px;bottom:82px;width:64px;height:64px;border-radius:50%;border:0;background:linear-gradient(135deg,#f97316,#facc15);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(249,115,22,.4);z-index:6}
 .hide{display:none!important}
-.modal{position:fixed;inset:0;background:rgba(20,10,40,.55);display:flex;align-items:flex-end;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(5,30,20,.55);display:flex;align-items:flex-end;z-index:20}
 .sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px}
 .sheet img.prev{width:100%;max-height:260px;object-fit:cover;border-radius:14px}
-.spin{display:inline-block;width:18px;height:18px;border:3px solid #ddd6fe;border-top-color:var(--m);border-radius:50%;animation:g 1s linear infinite;vertical-align:middle;margin-right:6px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #bbf7d0;border-top-color:var(--m);border-radius:50%;animation:g 1s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes g{to{transform:rotate(360deg)}}
 .magic{text-align:center;padding:24px 0;font-size:15px;color:var(--m)}
 .magic .w{font-size:40px;display:block;animation:f 1.4s ease-in-out infinite}
@@ -71,7 +74,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
 .idea{border:1.5px solid var(--b);border-radius:14px;padding:12px;margin-top:10px}
 .idea h3{font-size:15px}
 .idea ol,.idea ul{margin:6px 0 0 18px;font-size:14px}
-.steps{display:flex;gap:6px;margin-bottom:12px}.steps i{flex:1;height:5px;border-radius:9px;background:#ddd6fe}.steps i.on{background:var(--m)}
+.steps{display:flex;gap:6px;margin-bottom:12px}.steps i{flex:1;height:5px;border-radius:9px;background:#bbf7d0}.steps i.on{background:var(--m)}
 .chart{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
 .chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--s)}
 .chart div i{width:100%;border-radius:6px 6px 0 0;background:var(--m2);display:block}
@@ -128,13 +131,13 @@ th{color:var(--s);font-weight:500;font-size:12px}
 <!-- HOY -->
 <section id="vHoy" class="hide">
   <div class="card">
-    <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#ede9fe" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
+    <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#dcfce7" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs></svg>
       <div class="in"><span class="big" id="kRest">0</span><span class="sm" id="kRestTxt">kcal disponibles</span></div></div>
     <p class="muted" style="text-align:center" id="kLinea"></p>
     <div class="macros">
-      <div class="mac">Proteína<b id="mP">0 g</b><div class="bar"><i id="bP" style="background:#7c3aed"></i></div></div>
+      <div class="mac">Proteína<b id="mP">0 g</b><div class="bar"><i id="bP" style="background:#16a34a"></i></div></div>
       <div class="mac">Carbos<b id="mC">0 g</b><div class="bar"><i id="bC" style="background:#f59e0b"></i></div></div>
-      <div class="mac">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ec4899"></i></div></div>
+      <div class="mac">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ef4444"></i></div></div>
     </div>
   </div>
   <div class="card">
@@ -372,7 +375,7 @@ function pintarProg(){
   const p=perfil,ini=p.pesoInicial||p.peso,act=pesos.length?pesos[pesos.length-1].kg:p.peso,baj=ini-act,falta=act-p.pesoMeta;
   $('pesoInfo').innerHTML='<p>Empezaste en <b>'+ini+' kg</b> · hoy <b>'+act+' kg</b></p><p class="muted">'+(baj>0?'¡Llevas '+baj.toFixed(1)+' kg menos! 🎉 ':'')+(falta>0?'Te faltan '+falta.toFixed(1)+' kg para tu meta.':'¡Meta lograda! ✨')+'</p>';
   const ult=pesos.slice(-10);if(ult.length){const mn=Math.min(...ult.map(x=>x.kg))-1,mx=Math.max(...ult.map(x=>x.kg))+1;
-    $('chartPeso').innerHTML=ult.map(x=>'<div>'+x.kg+'<i style="height:'+(15+(x.kg-mn)/(mx-mn)*80)+'%;background:#a855f7"></i>'+x.f.slice(8)+'/'+x.f.slice(5,7)+'</div>').join('')}
+    $('chartPeso').innerHTML=ult.map(x=>'<div>'+x.kg+'<i style="height:'+(15+(x.kg-mn)/(mx-mn)*80)+'%;background:#22c55e"></i>'+x.f.slice(8)+'/'+x.f.slice(5,7)+'</div>').join('')}
   const dias=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dias.push(hoyStr(d))}
   const mx=Math.max(p.metaKcal*1.3,...dias.map(f=>totales(f).k));
   $('chartKcal').innerHTML=dias.map(f=>{const k=totales(f).k;return'<div>'+(k?fmt(k):'')+'<i style="height:'+(k/mx*85)+'%;background:'+(k>p.metaKcal?'#ef4444':'#10b981')+'"></i>'+['D','L','M','X','J','V','S'][new Date(f+'T12:00').getDay()]+'</div>'}).join('');

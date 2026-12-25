@@ -1,10 +1,11 @@
-const CACHE_NAME = 'nutrimagic-v1';
+const CACHE_NAME = 'nutrimagic-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.json',
   '/icon-192.png',
-  '/icon-512.png'
+  '/icon-512.png',
+  '/marca.png'
 ];
 
 self.addEventListener('install', (event) => {
