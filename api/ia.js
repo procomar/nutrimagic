@@ -40,10 +40,11 @@ Método obligatorio:
 2. Estima el tamaño usando referencias de la foto: plato llano ~26 cm, plato de postre ~20 cm, tenedor ~19 cm, cuchara ~15 cm, vaso ~250 ml, mano adulta ~18 cm, servilleta, envase, etc.
 3. Estima los gramos de cada alimento según cuánto ocupa y su grosor, y recién ahí calcula kcal y macros por gramo.
 4. Si se ve un envase con información nutricional o tamaño, úsalo.
+Las fotos tienden a sobreestimar: si dudas entre dos pesos, elige el menor. Referencias: una presa de pollo sin hueso ~100 g, un bistec chico ~100 g, 1 taza de arroz cocido ~160 g, 1 papa mediana ~150 g, 1 marraqueta ~100 g, 1 rebanada de pan de molde ~28 g.
 En "porcion" escribe la cantidad estimada en unidades y gramos (ej. "3 papas fritas, ~15 g").${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}
 Responde SOLO un JSON con estas claves:
 "nombre": nombre corto del plato (máx 40 caracteres),
-"alimentos": arreglo de objetos {"nombre": string, "porcion": string (ej. "1 taza", "150 g"), "kcal": entero},
+"alimentos": arreglo de objetos {"nombre": string, "porcion": string (ej. "1 taza, 150 g"), "gramos": entero (peso estimado en g o ml), "kcal": entero},
 "kcal": entero total,
 "proteina": gramos enteros, "carbohidratos": gramos enteros, "grasa": gramos enteros,
 "tamano": "pequeña" | "normal" | "grande" según la cantidad vista frente a una porción típica,

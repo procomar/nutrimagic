@@ -344,20 +344,21 @@ function pintarHoy(){
   $('listaHoy').innerHTML=l.length?l.map((c,i)=>'<div class="meal" onclick="verComida('+i+')" style="cursor:pointer">'+(c.foto?'<img src="'+c.foto+'">':'<img alt="">')+'<div class="x"><b>'+esc(c.nombre)+'</b><span>'+esc(c.hora)+' · P '+Math.round(c.proteina||0)+' · C '+Math.round(c.carbohidratos||0)+' · G '+Math.round(c.grasa||0)+'</span></div><span class="k">'+fmt(c.kcal)+'</span><button class="del" onclick="event.stopPropagation();borrar('+i+')">✕</button></div>').join('')+'<p class="muted" style="font-size:12px;margin-top:6px">Toca una comida para ver el detalle o corregirla.</p>'
     :'<p class="muted">Aún nada. Sácale una foto a tu próximo plato y la magia cuenta las calorías.</p>';
 }
-function escalarV(fa,el){const c=window._vc;if(!c)return;window._vf=fa;document.querySelectorAll('#porc .chip').forEach(x=>x.classList.remove('on'));el.classList.add('on');const b=c.base;
+function escalarV(fa,el){const c=window._vc;if(!c)return;window._vf=fa;document.querySelectorAll('#porc .chip').forEach(x=>x.classList.remove('on'));el.classList.add('on');const b=window._vb;
   $('vK').value=Math.round(b.k*fa);$('vP').value=Math.round(b.p*fa);$('vC').value=Math.round(b.c*fa);$('vG').value=Math.round(b.g*fa)}
 function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
   if(!c.base){c.base={k:+c.kcal||0,p:+c.proteina||0,c:+c.carbohidratos||0,g:+c.grasa||0};c.factor=1}
-  window._vc=c;window._vf=c.factor||1;
+  window._vc=c;window._vf=c.factor||1;const vb=Object.assign({},c.base),va=JSON.parse(JSON.stringify(c.alimentos||[]));window._vb=vb;
+  ctxG={list:va,base:vb,refresh:()=>{const f=window._vf;$('vK').value=Math.round(vb.k*f);$('vP').value=Math.round(vb.p*f);$('vC').value=Math.round(vb.c*f);$('vG').value=Math.round(vb.g*f)}};
   abrir((c.foto?'<img class="prev" src="'+c.foto+'">':'')+'<label>Nombre</label><input id="vN" value="'+esc(c.nombre)+'">'+
-   ((c.alimentos||[]).length?'<table style="margin-top:8px">'+c.alimentos.map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion||'')+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>':'')+
+   (va.length?tablaAlim(va):'')+
    '<label style="margin-top:10px;display:block">¿Cuánto te comiste al final? (del plato de la foto)</label>'+chipsPorc('escalarV',c.factor||1)+
    '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="vK" type="number" value="'+Math.round(c.kcal||0)+'"></div><div><label>Prot</label><input id="vP" type="number" value="'+Math.round(c.proteina||0)+'"></div><div><label>Carb</label><input id="vC" type="number" value="'+Math.round(c.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="vG" type="number" value="'+Math.round(c.grasa||0)+'"></div></div>'+
    (c.comentario?'<div class="tip">💬 '+esc(c.comentario)+'</div>':'')+
    '<button class="btn" id="vGuardar">💾 Guardar cambios</button>'+
    '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><input id="vCorr" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button>'+
    '<button class="btn sec" style="color:#b91c1c;background:#fee2e2" id="vBorrar">🗑️ Borrar comida</button><button class="btn sec" onclick="cerrar()">Cerrar</button><div id="vRes"></div>');
-  $('vGuardar').onclick=()=>{Object.assign(c,{nombre:$('vN').value.trim()||c.nombre,kcal:+$('vK').value,proteina:+$('vP').value,carbohidratos:+$('vC').value,grasa:+$('vG').value,factor:window._vf});LS.set('diario',diario);pintarHoy();cerrar()};
+  $('vGuardar').onclick=()=>{Object.assign(c,{nombre:$('vN').value.trim()||c.nombre,kcal:+$('vK').value,proteina:+$('vP').value,carbohidratos:+$('vC').value,grasa:+$('vG').value,factor:window._vf,base:window._vb,alimentos:ctxG.list});LS.set('diario',diario);pintarHoy();cerrar()};
   $('vBorrar').onclick=()=>{cerrar();borrar(i)};
   $('vRecalc').onclick=async()=>{const corr=$('vCorr').value.trim();if(!corr){$('vCorr').focus();return}
     $('vRecalc').disabled=true;$('vRes').innerHTML=cargando('Recalculando…');
@@ -410,7 +411,13 @@ $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? (opcional)</label><input id="notaFoto" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
   $('btnAnal').onclick=()=>analizar(big,mini);
 });
-let baseFoto=null,factorFoto=1;
+let baseFoto=null,factorFoto=1,ctxG=null;
+function gDe(a){if(+a.gramos)return +a.gramos;const m=String(a.porcion||'').match(/(\d+(?:[.,]\d+)?)\s*(g|gr|ml)\b/i);return m?+m[1].replace(',','.'):0}
+function tablaAlim(list){return '<p class="muted" style="font-size:12px;margin-top:8px">¿El peso no calza? Cambia los gramos y se recalcula.</p><table>'+list.map((a,i)=>{const g=gDe(a);
+  return '<tr><td>'+esc(a.nombre)+'<br><span class="muted" style="font-size:12px">'+esc(a.porcion||'')+'</span></td><td style="width:86px">'+(g?'<input type="number" inputmode="numeric" value="'+Math.round(g)+'" style="padding:6px;font-size:14px" onchange="ajustarG('+i+',this.value)"><span class="muted" style="font-size:11px"> g</span>':'')+'</td><td style="text-align:right;width:56px" id="ak'+i+'">'+fmt(a.kcal)+'</td></tr>'}).join('')+'</table>'}
+function ajustarG(i,v){const x=ctxG;if(!x)return;const a=x.list[i],g0=gDe(a),g=+v;if(!g0||!(g>0))return;
+  const k0=+a.kcal||0,k1=Math.round(k0*g/g0);a.kcal=k1;a.gramos=g;a.porcion=String(a.porcion||'').replace(/\d+(?:[.,]\d+)?\s*(g|gr|ml)\b/i,g+' $1');
+  const b=x.base,t0=b.k||1,t1=Math.max(0,b.k-k0+k1),s=t1/t0;b.k=t1;b.p*=s;b.c*=s;b.g*=s;$('ak'+i).textContent=fmt(k1);x.refresh()}
 const PORC=[['¼',.25],['½',.5],['¾',.75],['Todo',1],['1½',1.5],['Doble',2]];
 function chipsPorc(fn,sel){return '<div class="chips" id="porc">'+PORC.map(x=>'<button type="button" class="chip'+(x[1]===sel?' on':'')+'" onclick="'+fn+'('+x[1]+',this)">'+x[0]+'</button>').join('')+'</div>'}
 function escalar(f,el){if(!baseFoto)return;factorFoto=f;document.querySelectorAll('#porc .chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');
@@ -420,10 +427,11 @@ async function analizar(big,mini){
   try{const d=await ia('foto',{imageBase64:big,mimeType:'image/jpeg',nota:$('notaFoto').value});
     if(d.es_comida===false){$('resFoto').innerHTML='<div class="tip warn">No veo comida en la foto. Intenta de nuevo.</div>';$('btnAnal').disabled=false;return}
     $('btnAnal').classList.add('hide');
-    $('resFoto').innerHTML='<h2 style="margin-top:14px">'+esc(d.nombre)+'</h2><table>'+(d.alimentos||[]).map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion)+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>'+
+    $('resFoto').innerHTML='<h2 style="margin-top:14px">'+esc(d.nombre)+'</h2>'+tablaAlim(d.alimentos||[])+
      '<label style="margin-top:10px;display:block">¿Cuánto comiste de eso?</label>'+chipsPorc('escalar',1)+'<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="eK" type="number" value="'+Math.round(d.kcal||0)+'"></div><div><label>Prot</label><input id="eP" type="number" value="'+Math.round(d.proteina||0)+'"></div><div><label>Carb</label><input id="eC" type="number" value="'+Math.round(d.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="eG" type="number" value="'+Math.round(d.grasa||0)+'"></div></div>'+
      (d.comentario?'<div class="tip">💬 '+esc(d.comentario)+'</div>':'')+'<button class="btn" id="btnGuardarFoto">Guardar en mi día</button>';
     baseFoto={k:+d.kcal||0,p:+d.proteina||0,c:+d.carbohidratos||0,g:+d.grasa||0};factorFoto=1;
+    ctxG={list:d.alimentos||[],base:baseFoto,refresh:()=>{const f=factorFoto,b=baseFoto;$('eK').value=Math.round(b.k*f);$('eP').value=Math.round(b.p*f);$('eC').value=Math.round(b.c*f);$('eG').value=Math.round(b.g*f)}};
     $('btnGuardarFoto').onclick=()=>{agregar({nombre:d.nombre||'Comida',kcal:+$('eK').value,proteina:+$('eP').value,carbohidratos:+$('eC').value,grasa:+$('eG').value,foto:mini,alimentos:d.alimentos||[],comentario:d.comentario||'',base:baseFoto,factor:factorFoto});cerrar()};
   }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
 }
