@@ -76,7 +76,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
       return res.status(400).json({ error: 'Acción desconocida.' });
     }
 
-    const modelos = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+    const modelos = accion === 'foto' ? ['gemini-2.5-flash', 'gemini-flash-lite-latest'] : ['gemini-flash-latest', 'gemini-flash-lite-latest'];
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     for (const m of modelos) {
