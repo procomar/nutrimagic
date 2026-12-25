@@ -155,6 +155,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
       <div class="mac">Carbos<b id="mC">0 g</b><div class="bar"><i id="bC" style="background:#f59e0b"></i></div></div>
       <div class="mac">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ef4444"></i></div></div>
     </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px"><span>🔄 Dieta:</span><select id="selDietaHoy" onchange="cambiarDieta(this.value)" style="flex:1"></select></div>
   </div>
   <div class="card">
     <h2><span id="tituloComi">Hoy comí</span> <span class="muted" id="fechaHoy"></span></h2>
@@ -316,9 +317,10 @@ function guardarPerfil(){
   iniciar();ver('vPlan');
 }
 const DIETAS=[['mixta equilibrada','🍽️ Mixta'],['alta en proteína','🥩 Proteica'],['baja en carbohidratos','🥑 Baja en carbos'],['keto (cetogénica)','🥓 Keto'],['alta en carbohidratos (deportista)','🍝 Con carbohidratos'],['vegetariana','🥚 Vegetariana'],['vegana','🌱 Vegana'],['mediterránea','🫒 Mediterránea']];
+function opcDietas(){const h=DIETAS.map(x=>'<option value="'+x[0]+'"'+(perfil&&x[0]===perfil.dieta?' selected':'')+'>'+x[1]+'</option>').join('');['selDieta','selDietaHoy'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h})}
 function cambiarDieta(v){if(!perfil||!v||v===perfil.dieta)return;const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;
   const d=Object.assign({},perfil,{dieta:v,peso:act});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);LS.set('menu',null);
-  $('menuBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú» para tu menú nuevo.</div>';pintarPlan()}
+  $('menuBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú» para tu menú nuevo.</div>';opcDietas();pintarHoy();pintarPlan()}
 function editarPerfil(){
   const p=perfil;$('fNombre').value=p.nombre||'';$('fEdad').value=p.edad;$('fEst').value=p.estatura;$('fPeso').value=p.peso;$('fAct').value=String(p.actividad);
   $('fMeta').value=p.pesoMeta||'';$('fSem').value=p.semanas||'';$('fNo').value=p.noCome||'';
@@ -340,6 +342,7 @@ window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hide')
   if(e.state&&e.state.v)ver(e.state.v)});
 
 function iniciar(){
+  {const c=calcular(perfil);perfil.metaProt=c.metaProt;perfil.metaCarb=c.metaCarb;perfil.metaGrasa=c.metaGrasa;LS.set('perfil',perfil);opcDietas();}
   $('vOnb').classList.add('hide');mostrarApp(true);
   const h=new Date().getHours();$('saludo').textContent=(h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches')+(perfil.nombre?', '+perfil.nombre:'')+' ✨';
 }
@@ -397,7 +400,7 @@ function pintarPlan(){
     txt+='<div class="tip ok">Bajando ~'+p.ritmo+' kg por semana llegas a '+p.pesoMeta+' kg cerca del '+fin.toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})+'.</div>'}
   if(p.aviso)txt+='<div class="tip warn">'+esc(p.aviso)+'</div>';
   $('planResumen').innerHTML=txt;
-  const sd=$('selDieta');if(sd){sd.innerHTML=DIETAS.map(x=>'<option value="'+x[0]+'"'+(x[0]===p.dieta?' selected':'')+'>'+x[1]+'</option>').join('');}
+  opcDietas();
   if(/keto/.test(p.dieta||''))$('planResumen').innerHTML+='<div class="tip">🥓 Keto: máximo ~'+p.metaCarb+' g de carbohidratos al día. Sin pan, arroz, papas, fideos, legumbres, azúcar ni frutas dulces.</div>';
   const m=LS.get('menu',null);if(m&&m.f===hoyStr())pintarMenu(m.d);
 }
