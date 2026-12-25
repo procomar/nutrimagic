@@ -75,15 +75,16 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
       return res.status(400).json({ error: 'Acción desconocida.' });
     }
 
-    const modelos = accion === 'foto' ? ['gemini-flash-latest', 'gemini-flash-lite-latest'] : ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+    const modelos = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemma-3-27b-it'];
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     for (const m of modelos) {
-      const r = await llamar(m, prompt, imagen, !usarRazonamiento);
+      let r = await llamar(m, prompt, imagen, !usarRazonamiento);
+      if (!r.ok && /503|high demand|overloaded/i.test(r.error)) { await new Promise(s => setTimeout(s, 1500)); r = await llamar(m, prompt, imagen, !usarRazonamiento); }
       if (r.ok) return res.status(200).json({ ok: true, model: m, data: r.data, avisos: errores });
       errores.push(r.error);
     }
-    return res.status(502).json({ error: 'La IA no respondió (' + errores.join(' | ').slice(0, 240) + ').' });
+    return res.status(502).json({ error: 'La IA de Google está muy ocupada en este momento. Intenta de nuevo en unos minutos.', detalle: errores.join(' | ').slice(0, 400) });
   } catch (err) {
     const msg = ((err && err.message) || String(err)).replace(/key=[^&\s)]+/gi, 'key=***');
     return res.status(500).json({ error: 'Error interno: ' + msg });
@@ -116,7 +117,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const parts = [{ text: prompt }];
     if (imagen) parts.push({ inlineData: imagen });
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
+    const timer = setTimeout(() => ctrl.abort(), 30000);
     let resp;
     try {
       resp = await fetch(url, {
@@ -125,11 +126,11 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ role: 'user', parts }],
-          generationConfig: {
+          generationConfig: /^gemma/.test(model) ? { temperature: 0.4, maxOutputTokens: 8192 } : {
             temperature: 0.4,
             maxOutputTokens: 8192,
             responseMimeType: 'application/json',
-            thinkingConfig: { thinkingBudget: sinRazonar ? 0 : 1024 }
+            ...(/^gemini-2\.0/.test(model) ? {} : { thinkingConfig: { thinkingBudget: sinRazonar ? 0 : 1024 } })
           }
         })
       });
