@@ -166,7 +166,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
 <!-- PLAN -->
 <section id="vPlan" class="hide">
   <div class="card"><h2>Mi plan</h2><div id="planResumen"></div></div>
-  <div class="card"><h2>📅 Menú de la semana</h2><p class="muted">7 días con tu meta diaria y la lista de compras para ir una vez al súper.</p><div id="semBox"></div><button class="btn" id="btnSem" onclick="pedirSemana()">✨ Armar menú semanal</button></div>
+  <div class="card"><h2>📅 Menú de la semana</h2><p class="muted">Un menú distinto para cada día. Toca el día que quieras.</p><div id="semBox"></div><button class="btn" id="btnSem" onclick="pedirSemana()">✨ Armar menú semanal</button></div>
   <div class="card"><h2>🍽️ Menú de hoy</h2><p class="muted">La IA arma tu día según tu meta y tu tipo de dieta.</p><div id="menuBox"></div><button class="btn" id="btnMenu" onclick="pedirMenu()">✨ Armar menú</button></div>
   <div class="card"><h2>👩‍🍳 3 ideas para cocinar</h2>
     <select id="ideaMomento"><option>almuerzo</option><option>cena</option><option>desayuno</option><option>once</option><option>colación</option></select>
@@ -431,21 +431,20 @@ async function pedirMenu(){
   $('btnMenu').disabled=false;$('btnMenu').textContent='🔄 Otro menú';
 }
 async function pedirSemana(){
-  $('btnSem').disabled=true;$('semBox').innerHTML=cargando('Armando tu semana y la lista de compras… (puede tardar 1 minuto)');
+  $('btnSem').disabled=true;$('semBox').innerHTML=cargando('Armando tu menú de lunes a domingo… (puede tardar 1 minuto)');
   try{const d=await ia('semana',{});LS.set('semana',{f:hoyStr(),d,ok:{}});pintarSemana()}
   catch(e){$('semBox').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>'}
   $('btnSem').disabled=false;$('btnSem').textContent='🔄 Otra semana';
 }
-function pintarSemana(){const S=LS.get('semana',null);if(!S||!S.d)return;const d=S.d;$('btnSem').textContent='🔄 Otra semana';
-  const dias=(d.dias||[]).map(x=>{const c=x.comidas||[];const t=c.reduce((a,y)=>a+(+y.kcal||0),0);
-    return '<details style="margin:6px 0"><summary style="cursor:pointer;padding:6px 0"><b>'+esc(x.dia)+'</b> · '+fmt(t)+' kcal</summary><table>'+c.map(y=>'<tr><td><b>'+esc(y.momento)+'</b><br>'+esc(y.plato)+'<br><span class="muted" style="font-size:12px">'+esc(y.detalle)+'</span></td><td style="text-align:right;white-space:nowrap">'+fmt(y.kcal)+'</td></tr>').join('')+'</table></details>'}).join('');
-  let n=0;const compras=(d.compras||[]).map(g=>'<p style="margin-top:10px"><b>'+esc(g.seccion)+'</b></p>'+(g.items||[]).map(it=>{const k='i'+(n++);return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" '+(S.ok&&S.ok[k]?'checked':'')+' onchange="marcaCompra(\''+k+'\',this.checked)"><span>'+esc(it.nombre)+' — <b>'+esc(it.cantidad)+'</b></span></label>'}).join('')).join('');
-  $('semBox').innerHTML='<p class="muted" style="font-size:12px">Armado el '+esc(S.f)+' · meta '+fmt(perfil.metaKcal)+' kcal/día · dieta '+esc(perfil.dieta)+'</p>'+dias+
-    '<h3 style="margin-top:14px">🛒 Lista de compras</h3>'+compras+'<button class="btn sec" style="margin-top:10px" onclick="compartirLista()">📤 Compartir lista</button>'+(d.consejo?'<div class="tip">💡 '+esc(d.consejo)+'</div>':'');
+function diaHoyIdx(){return (new Date().getDay()+6)%7}
+function pintarSemana(sel){const S=LS.get('semana',null);if(!S||!S.d)return;const d=S.d;$('btnSem').textContent='🔄 Otra semana';
+  const dias=d.dias||[];if(sel==null)sel=window._semSel??diaHoyIdx();sel=Math.min(sel,dias.length-1);window._semSel=sel;
+  const corto=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const tabs='<div style="display:flex;gap:4px;margin:8px 0;overflow-x:auto">'+dias.map((x,i)=>'<button onclick="pintarSemana('+i+')" style="flex:1;min-width:42px;padding:8px 2px;border-radius:10px;border:0;font-weight:700;font-size:13px;'+(i===sel?'background:var(--m);color:#fff':'background:#ede9fe;color:var(--m)')+'">'+(corto[i]||esc(x.dia).slice(0,3))+'</button>').join('')+'</div>';
+  const x=dias[sel]||{};const c=x.comidas||[];const t=c.reduce((a,y)=>a+(+y.kcal||0),0);
+  $('semBox').innerHTML=tabs+'<h3 style="margin:6px 0">'+esc(x.dia||'')+(sel===diaHoyIdx()?' (hoy)':'')+'</h3><table>'+c.map(y=>'<tr><td><b>'+esc(y.momento)+'</b><br>'+esc(y.plato)+'<br><span class="muted" style="font-size:12px">'+esc(y.detalle)+'</span></td><td style="text-align:right;white-space:nowrap">'+fmt(y.kcal)+'</td></tr>').join('')+
+    '<tr><th>Total del día</th><th style="text-align:right">'+fmt(t)+' kcal<br><span class="muted" style="font-weight:400;font-size:12px">tu meta: '+fmt(perfil.metaKcal)+'</span></th></tr></table>'+(d.consejo?'<div class="tip">💡 '+esc(d.consejo)+'</div>':'');
 }
-function marcaCompra(k,v){const S=LS.get('semana',null);if(!S)return;S.ok=S.ok||{};S.ok[k]=v;LS.set('semana',S)}
-function compartirLista(){const S=LS.get('semana',null);if(!S)return;const t='🛒 Lista de compras NutriMagic\n'+(S.d.compras||[]).map(g=>'\n'+g.seccion+':\n'+(g.items||[]).map(i=>'• '+i.nombre+' — '+i.cantidad).join('\n')).join('\n');
-  if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(t);alert('Lista copiada')}}
 function pintarMenu(d){
   const c=d.comidas||[];const tot=c.reduce((a,x)=>a+(+x.kcal||0),0);
   $('menuBox').innerHTML='<table>'+c.map(x=>'<tr><td><b>'+esc(x.momento)+'</b><br>'+esc(x.plato)+'<br><span class="muted" style="font-size:12px">'+esc(x.detalle)+'</span></td><td style="text-align:right;white-space:nowrap">'+fmt(x.kcal)+'</td></tr>').join('')+

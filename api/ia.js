@@ -78,13 +78,12 @@ Reglas obligatorias:
 Responde SOLO un JSON con: "nombre" (máx 40 caracteres), "alimentos": [{"nombre","porcion","gramos": entero,"kcal": entero}], "kcal", "proteina", "carbohidratos", "grasa" (enteros), "comentario" (una frase breve), "es_comida": true.
 Perfil del usuario: ${resumenPerfil}`;
     } else if (accion === 'semana') {
-      prompt = `Eres nutricionista chileno. Arma el menú de 7 DÍAS (Lunes a Domingo) para este usuario, con alimentos fáciles de encontrar en supermercado o feria en Chile, respetando su tipo de dieta y enfermedades. Varía los platos entre días, pero reutiliza ingredientes para que la compra sea eficiente y no se pierda comida.
+      prompt = `Eres nutricionista chileno. Arma el menú de 7 DÍAS (Lunes a Domingo) para este usuario, con alimentos fáciles de encontrar en supermercado o feria en Chile, respetando su tipo de dieta y enfermedades. Cada día debe tener platos DISTINTOS a los otros días.
 Perfil: ${resumenPerfil}
 Meta diaria OBLIGATORIA: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g).
 Cada día: exactamente 5 comidas en orden Desayuno, Colación, Almuerzo, Once, Cena. La suma de kcal de CADA día DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal.${prohibidoTxt}${ketoTxt}
-Además, arma la LISTA DE COMPRAS de toda la semana sumando las cantidades, en unidades de compra chilenas (kg, g, unidades, docena, litro, paquete, lata), agrupada por sección: Carnes y pescados, Lácteos y huevos, Verduras, Frutas, Despensa, Otros.
 Sé breve: "plato" máx 45 caracteres y "detalle" máx 60 caracteres con porciones.
-Responde SOLO un JSON: {"dias":[{"dia":"Lunes","comidas":[{"momento":string,"plato":string,"detalle":string,"kcal":entero}]}],"compras":[{"seccion":string,"items":[{"nombre":string,"cantidad":string}]}],"consejo":string breve}.`;
+Responde SOLO un JSON: {"dias":[{"dia":"Lunes","comidas":[{"momento":string,"plato":string,"detalle":string,"kcal":entero}]}],"consejo":string breve}.`;
     } else if (accion === 'pasos') {
       let { imageBase64, mimeType } = body;
       if (!imageBase64) return res.status(400).json({ error: 'No llegó la imagen.' });
@@ -128,7 +127,6 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
         if (dias.length < 7) out.push('Deben ser 7 días.');
         const malos = dias.filter(d => { const t = (d.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0); return meta && (t < meta * 0.9 || t > meta * 1.1); }).map(d => d.dia);
         if (malos.length) out.push('Los días ' + malos.join(', ') + ' no suman entre ' + Math.round(meta * 0.95) + ' y ' + Math.round(meta * 1.05) + ' kcal. Corrige las porciones.');
-        if (!(data.compras || []).length) out.push('Falta la lista de compras.');
       }
       if (prohibidos.length && accion !== 'foto' && accion !== 'pasos') {
         const txt = JSON.stringify(data).toLowerCase();
