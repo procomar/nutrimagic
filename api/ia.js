@@ -12,9 +12,11 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Usa POST.' });
   if (!apiKey) return res.status(500).json({ error: 'Falta GEMINI_API_KEY en Vercel.' });
 
+  let ACC = '';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const accion = String(body.accion || '');
+    ACC = accion;
     const perfil = body.perfil || {};
     const resumenPerfil = describirPerfil(perfil);
     const prohibidos = String(perfil.noCome || '').toLowerCase().split(/,|;|\/|\n|\by\b|\be\b/).map(s => s.replace(/alergi[ao]s?( a)?|no como|no come|intoleran\w*( a)?/g, '').trim()).filter(s => s.length >= 3);
@@ -181,7 +183,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const parts = [{ text: prompt }];
     if (imagen) parts.push({ inlineData: imagen });
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), accion === 'semana' ? 60000 : 30000);
+    const timer = setTimeout(() => ctrl.abort(), ACC === 'semana' ? 60000 : 30000);
     let resp;
     try {
       resp = await fetch(url, {
