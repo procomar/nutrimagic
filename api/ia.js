@@ -77,7 +77,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     }
 
     const modelos = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
-    if (accion === 'foto') modelos.reverse();
+    // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     for (const m of modelos) {
       const r = await llamar(m, prompt, imagen, !usarRazonamiento);
@@ -128,7 +128,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
           contents: [{ role: 'user', parts }],
           generationConfig: {
             temperature: 0.4,
-            maxOutputTokens: 4096,
+            maxOutputTokens: 8192,
             responseMimeType: 'application/json',
             ...(sinRazonar ? { thinkingConfig: { thinkingBudget: 0 } } : {})
           }
