@@ -62,6 +62,14 @@ Es el menú del DÍA COMPLETO: exactamente 5 comidas en este orden: Desayuno, Co
 La suma de kcal de las 5 comidas DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal. Nunca menos. Ajusta las porciones para llegar.
 Reparto guía: desayuno 25%, colación 10%, almuerzo 35%, once 15%, cena 15%.${prohibidoTxt}${ketoTxt}
 Responde SOLO un JSON: {"comidas":[{"momento":string,"plato":string,"detalle":string con porciones en g o unidades,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.`;
+    } else if (accion === 'semana') {
+      prompt = `Eres nutricionista chileno. Arma el menú de 7 DÍAS (Lunes a Domingo) para este usuario, con alimentos fáciles de encontrar en supermercado o feria en Chile, respetando su tipo de dieta y enfermedades. Varía los platos entre días, pero reutiliza ingredientes para que la compra sea eficiente y no se pierda comida.
+Perfil: ${resumenPerfil}
+Meta diaria OBLIGATORIA: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g).
+Cada día: exactamente 5 comidas en orden Desayuno, Colación, Almuerzo, Once, Cena. La suma de kcal de CADA día DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal.${prohibidoTxt}${ketoTxt}
+Además, arma la LISTA DE COMPRAS de toda la semana sumando las cantidades, en unidades de compra chilenas (kg, g, unidades, docena, litro, paquete, lata), agrupada por sección: Carnes y pescados, Lácteos y huevos, Verduras, Frutas, Despensa, Otros.
+Sé breve: "plato" máx 45 caracteres y "detalle" máx 60 caracteres con porciones.
+Responde SOLO un JSON: {"dias":[{"dia":"Lunes","comidas":[{"momento":string,"plato":string,"detalle":string,"kcal":entero}]}],"compras":[{"seccion":string,"items":[{"nombre":string,"cantidad":string}]}],"consejo":string breve}.`;
     } else if (accion === 'pasos') {
       let { imageBase64, mimeType } = body;
       if (!imageBase64) return res.status(400).json({ error: 'No llegó la imagen.' });
@@ -100,6 +108,13 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
         if (meta && (tot < meta * 0.93 || tot > meta * 1.07)) out.push('La suma dio ' + tot + ' kcal y debe estar entre ' + Math.round(meta * 0.95) + ' y ' + Math.round(meta * 1.05) + ' kcal. Corrige las porciones.');
         if ((data.comidas || []).length < 5) out.push('Deben ser 5 comidas: Desayuno, Colación, Almuerzo, Once, Cena.');
       }
+      if (accion === 'semana') {
+        const meta = Number(perfil.metaKcal || 0); const dias = data.dias || [];
+        if (dias.length < 7) out.push('Deben ser 7 días.');
+        const malos = dias.filter(d => { const t = (d.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0); return meta && (t < meta * 0.9 || t > meta * 1.1); }).map(d => d.dia);
+        if (malos.length) out.push('Los días ' + malos.join(', ') + ' no suman entre ' + Math.round(meta * 0.95) + ' y ' + Math.round(meta * 1.05) + ' kcal. Corrige las porciones.');
+        if (!(data.compras || []).length) out.push('Falta la lista de compras.');
+      }
       if (prohibidos.length && accion !== 'foto' && accion !== 'pasos') {
         const txt = JSON.stringify(data).toLowerCase();
         const L = 'a-záéíóúüñ';
@@ -126,6 +141,10 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
         const tot = (d.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0);
         if (meta && tot > 0) { const f = meta / tot; (d.comidas || []).forEach(x => { x.kcal = Math.round((Number(x.kcal) || 0) * f); if (Math.abs(f - 1) > 0.07) x.detalle = (x.detalle || '') + (f > 1 ? ' (porción aumentada ×' : ' (porción reducida ×') + f.toFixed(1) + ')'; }); }
         return res.status(200).json({ ok: true, model: ultimo.r.model, data: d, avisos: errores.concat(ultimo.prob) });
+      }
+      if (accion === 'semana' && (ultimo.r.data.dias || []).length) {
+        const meta = Number(perfil.metaKcal || 0);
+        (ultimo.r.data.dias || []).forEach(d => { const t = (d.comidas || []).reduce((a, x) => a + (Number(x.kcal) || 0), 0); if (meta && t > 0) { const f = meta / t; if (Math.abs(f - 1) > 0.05) (d.comidas || []).forEach(x => { x.kcal = Math.round((Number(x.kcal) || 0) * f); x.detalle = (x.detalle || '') + (f > 1 ? ' (porción ×' : ' (porción ×') + f.toFixed(1) + ')'; }); } });
       }
       return res.status(200).json({ ok: true, model: ultimo.r.model, data: ultimo.r.data, avisos: errores.concat(ultimo.prob) });
     }
@@ -162,7 +181,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const parts = [{ text: prompt }];
     if (imagen) parts.push({ inlineData: imagen });
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
+    const timer = setTimeout(() => ctrl.abort(), accion === 'semana' ? 60000 : 30000);
     let resp;
     try {
       resp = await fetch(url, {
