@@ -49,6 +49,13 @@ Perfil: ${resumenPerfil}
 Meta diaria: ${perfil.metaKcal} kcal (proteína ${perfil.metaProt} g, carbohidratos ${perfil.metaCarb} g, grasa ${perfil.metaGrasa} g). Ya consumió hoy: ${Number(body.consumidas || 0)} kcal.
 Responde SOLO un JSON: {"comidas":[{"momento":"Desayuno|Colación|Almuerzo|Once|Cena","plato":string,"detalle":string con porciones,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.
 Usa 5 comidas cuya suma se acerque a la meta.`;
+    } else if (accion === 'pasos') {
+      let { imageBase64, mimeType } = body;
+      if (!imageBase64) return res.status(400).json({ error: 'No llegó la imagen.' });
+      if (imageBase64.includes(',')) { const p = imageBase64.split(','); if (!mimeType && p[0].includes(':')) mimeType = p[0].split(':')[1].split(';')[0]; imageBase64 = p[1]; }
+      imagen = { mimeType: mimeType || 'image/jpeg', data: imageBase64 };
+      prompt = `La imagen es un pantallazo de una app de salud o contador de pasos (Google Fit, Samsung Health, Mi Fitness, reloj, etc.). Extrae los datos de HOY.
+Responde SOLO un JSON: {"pasos": entero (0 si no aparece), "distancia_km": número o null, "kcal_activas": entero o null}.`;
     } else if (accion === 'ideas') {
       usarRazonamiento = true;
       const restantes = Number(body.restantes || 0);
