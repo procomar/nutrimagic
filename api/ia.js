@@ -64,6 +64,19 @@ Es el menú del DÍA COMPLETO: exactamente 5 comidas en este orden: Desayuno, Co
 La suma de kcal de las 5 comidas DEBE quedar entre ${Math.round(perfil.metaKcal*0.95)} y ${Math.round(perfil.metaKcal*1.05)} kcal. Nunca menos. Ajusta las porciones para llegar.
 Reparto guía: desayuno 25%, colación 10%, almuerzo 35%, once 15%, cena 15%.${prohibidoTxt}${ketoTxt}
 Responde SOLO un JSON: {"comidas":[{"momento":string,"plato":string,"detalle":string con porciones en g o unidades,"kcal":entero}], "consejo": string breve (máx 160 caracteres)}.`;
+    } else if (accion === 'corregir') {
+      const previo = String(body.previo || '').slice(0, 1200);
+      const corr = String(body.correccion || '').slice(0, 1200);
+      if (!corr) return res.status(400).json({ error: 'Escribe la corrección.' });
+      prompt = `Eres nutricionista experto en comida chilena y latinoamericana. Un usuario registró una comida y la IA la estimó así: ${previo}
+El usuario la CORRIGE con estas palabras: "${corr}"
+Reglas obligatorias:
+1. La corrección del usuario MANDA. Si dice que algo NO tiene, elimínalo por completo de los alimentos y de las calorías.
+2. Si el usuario dicta los ingredientes, la lista de "alimentos" debe ser SOLO esos ingredientes (puedes mantener las porciones estimadas antes para los que coincidan).
+3. Si da cantidades, úsalas. Si no, mantén el tamaño del plato registrado; no lo agrandes.
+4. Recalcula kcal y macros sumando los alimentos finales.
+Responde SOLO un JSON con: "nombre" (máx 40 caracteres), "alimentos": [{"nombre","porcion","gramos": entero,"kcal": entero}], "kcal", "proteina", "carbohidratos", "grasa" (enteros), "comentario" (una frase breve), "es_comida": true.
+Perfil del usuario: ${resumenPerfil}`;
     } else if (accion === 'semana') {
       prompt = `Eres nutricionista chileno. Arma el menú de 7 DÍAS (Lunes a Domingo) para este usuario, con alimentos fáciles de encontrar en supermercado o feria en Chile, respetando su tipo de dieta y enfermedades. Varía los platos entre días, pero reutiliza ingredientes para que la compra sea eficiente y no se pierda comida.
 Perfil: ${resumenPerfil}

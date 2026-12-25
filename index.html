@@ -399,7 +399,7 @@ function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
   $('vRecalc').onclick=async()=>{const corr=$('vCorr').value.trim();if(!corr){$('vCorr').focus();return}
     $('vRecalc').disabled=true;$('vRes').innerHTML=cargando('Recalculando…');
     try{const desc=c.nombre+((c.alimentos||[]).length?' ('+c.alimentos.map(a=>a.nombre+' '+(a.porcion||'')).join(', ')+')':'');
-      const d=await ia('foto',{imageBase64:PIXEL,mimeType:'image/png',nota:'No hay foto real. Comida registrada antes: '+desc+'. Corrección del usuario, que manda sobre lo anterior: '+corr+'. Recalcula la comida completa. Marca es_comida true.'});
+      const desc2=c.nombre+' — '+(c.alimentos||[]).map(a=>a.nombre+' '+(a.porcion||'')+(a.kcal?' ('+a.kcal+' kcal)':'')).join(', ')+' — total '+(c.kcal||0)+' kcal';const d=await ia('corregir',{previo:desc2,correccion:corr});
       Object.assign(c,{nombre:d.nombre||c.nombre,kcal:+d.kcal||0,proteina:+d.proteina||0,carbohidratos:+d.carbohidratos||0,grasa:+d.grasa||0,alimentos:d.alimentos||c.alimentos,comentario:d.comentario||'',base:{k:+d.kcal||0,p:+d.proteina||0,c:+d.carbohidratos||0,g:+d.grasa||0},factor:1});
       LS.set('diario',diario);pintarHoy();verComida(i)}
     catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false}};
