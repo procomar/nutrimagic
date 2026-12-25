@@ -130,6 +130,14 @@ th{color:var(--s);font-weight:500;font-size:12px}
 
 <!-- HOY -->
 <section id="vHoy" class="hide">
+  <div class="card" style="display:flex;align-items:center;gap:8px;padding:10px 12px">
+    <button class="btn sec small" style="margin:0;width:44px;padding:10px 0" onclick="moverDia(-1)">◀</button>
+    <label style="flex:1;text-align:center;margin:0;position:relative;cursor:pointer">
+      <b id="diaTxt" style="font-size:16px;color:var(--m)"></b><br><span class="muted" style="font-size:12px">📅 toca para elegir fecha</span>
+      <input type="date" id="diaPick" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" onchange="irDia(this.value)">
+    </label>
+    <button class="btn sec small" style="margin:0;width:44px;padding:10px 0" id="btnSig" onclick="moverDia(1)">▶</button>
+  </div>
   <div class="card">
     <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#ede9fe" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
       <div class="in"><span class="big" id="kRest">0</span><span class="sm" id="kRestTxt">kcal disponibles</span></div></div>
@@ -141,7 +149,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
     </div>
   </div>
   <div class="card">
-    <h2>Hoy comí <span class="muted" id="fechaHoy"></span></h2>
+    <h2><span id="tituloComi">Hoy comí</span> <span class="muted" id="fechaHoy"></span></h2>
     <div id="listaHoy"></div>
     <div class="row"><button class="btn" onclick="abrirCamara()">📸 Foto al plato</button><button class="btn sec" onclick="abrirManual()">✍️ Anotar</button></div>
   </div>
@@ -159,7 +167,7 @@ th{color:var(--s);font-weight:500;font-size:12px}
 <!-- ACTIVIDAD -->
 <section id="vAct" class="hide">
   <div class="card" style="text-align:center">
-    <h2>🚶 Actividad de hoy</h2>
+    <h2 id="aTit">🚶 Actividad de hoy</h2>
     <div style="font-size:38px;font-weight:800;color:var(--m)" id="aKcal">0</div>
     <p class="muted">kcal quemadas que se suman a lo que puedes comer hoy</p>
     <p style="margin-top:8px" id="aPasosTxt"></p>
@@ -215,6 +223,9 @@ let activ=LS.get('actividad',{});
 const sel={sexo:'',objetivo:'',dieta:'',enf:[]};
 
 function hoyStr(d=new Date()){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+let diaSel=null;function dia(){return diaSel||hoyStr()}
+function irDia(f){if(!f)return;diaSel=f>hoyStr()?hoyStr():f;if(diaSel===hoyStr())diaSel=null;pintarHoy();pintarAct&&!$('vAct').classList.contains('hide')&&pintarAct()}
+function moverDia(n){const d=new Date(dia()+'T12:00');d.setDate(d.getDate()+n);irDia(hoyStr(d))}
 function fmt(n){return Math.round(n).toLocaleString('es-CL')}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
@@ -315,19 +326,23 @@ function iniciar(){
 function comidasDe(f){return diario[f]||[]}
 function totales(f){return comidasDe(f).reduce((a,c)=>({k:a.k+(+c.kcal||0),p:a.p+(+c.proteina||0),c:a.c+(+c.carbohidratos||0),g:a.g+(+c.grasa||0)}),{k:0,p:0,c:0,g:0})}
 function pintarHoy(){
-  const f=hoyStr(),t=totales(f),q=quemadas(f),meta=perfil.metaKcal+q,rest=meta-t.k;
+  const f=dia(),t=totales(f),q=quemadas(f),meta=perfil.metaKcal+q,rest=meta-t.k,esHoy=f===hoyStr();
+  const fd=new Date(f+'T12:00');const ay=new Date();ay.setDate(ay.getDate()-1);
+  $('diaTxt').textContent=esHoy?'Hoy':(f===hoyStr(ay)?'Ayer':fd.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}));
+  $('diaPick').value=f;$('diaPick').max=hoyStr();$('btnSig').style.visibility=esHoy?'hidden':'visible';
+  $('tituloComi').textContent=esHoy?'Hoy comí':'Ese día comí';
   $('kRest').textContent=fmt(Math.abs(rest));$('kRestTxt').textContent=rest>=0?'kcal disponibles':'kcal pasado 😅';
   $('kRest').style.color=rest>=0?'':'#ef4444';
   $('ringC').style.strokeDashoffset=465-465*Math.min(1,t.k/meta);
   $('kLinea').textContent=fmt(t.k)+' de '+fmt(meta)+' kcal'+(q?' (incluye +'+fmt(q)+' por actividad 🚶)':'');
   const set=(id,b,v,m)=>{$(id).textContent=Math.round(v)+' / '+m+' g';$(b).style.width=Math.min(100,v/m*100)+'%'};
   set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);
-  $('fechaHoy').textContent=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
+  $('fechaHoy').textContent=fd.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
   const l=comidasDe(f);
   $('listaHoy').innerHTML=l.length?l.map((c,i)=>'<div class="meal" onclick="verComida('+i+')" style="cursor:pointer">'+(c.foto?'<img src="'+c.foto+'">':'<img alt="">')+'<div class="x"><b>'+esc(c.nombre)+'</b><span>'+esc(c.hora)+' · P '+Math.round(c.proteina||0)+' · C '+Math.round(c.carbohidratos||0)+' · G '+Math.round(c.grasa||0)+'</span></div><span class="k">'+fmt(c.kcal)+'</span><button class="del" onclick="event.stopPropagation();borrar('+i+')">✕</button></div>').join('')+'<p class="muted" style="font-size:12px;margin-top:6px">Toca una comida para ver el detalle o corregirla.</p>'
     :'<p class="muted">Aún nada. Sácale una foto a tu próximo plato y la magia cuenta las calorías.</p>';
 }
-function verComida(i){const f=hoyStr(),c=comidasDe(f)[i];if(!c)return;
+function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
   abrir((c.foto?'<img class="prev" src="'+c.foto+'">':'')+'<label>Nombre</label><input id="vN" value="'+esc(c.nombre)+'">'+
    ((c.alimentos||[]).length?'<table style="margin-top:8px">'+c.alimentos.map(a=>'<tr><td>'+esc(a.nombre)+' <span class="muted">('+esc(a.porcion||'')+')</span></td><td style="text-align:right">'+fmt(a.kcal)+'</td></tr>').join('')+'</table>':'')+
    '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="vK" type="number" value="'+Math.round(c.kcal||0)+'"></div><div><label>Prot</label><input id="vP" type="number" value="'+Math.round(c.proteina||0)+'"></div><div><label>Carb</label><input id="vC" type="number" value="'+Math.round(c.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="vG" type="number" value="'+Math.round(c.grasa||0)+'"></div></div>'+
@@ -345,7 +360,7 @@ function verComida(i){const f=hoyStr(),c=comidasDe(f)[i];if(!c)return;
       LS.set('diario',diario);pintarHoy();verComida(i)}
     catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false}};
 }
-function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=hoyStr();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
+function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=dia();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
 
 function pintarPlan(){
   const p=perfil;const dif=p.peso-p.pesoMeta;
@@ -409,7 +424,7 @@ function abrirManual(){
     catch(e){$('resMan').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnMan').disabled=false}};
 }
 const PIXEL='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
-function agregar(c){const f=hoyStr();c.hora=new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});(diario[f]=diario[f]||[]).push(c);
+function agregar(c){const f=dia();c.hora=f===hoyStr()?new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'agregado después';(diario[f]=diario[f]||[]).push(c);
   try{LS.set('diario',diario)}catch(e){c.foto='';LS.set('diario',diario)}pintarHoy()}
 function abrir(h){$('sheet').innerHTML=h;$('modal').classList.remove('hide');history.pushState({m:1},'')}
 function cerrar(){$('modal').classList.add('hide')}
@@ -423,11 +438,12 @@ function actDe(f){return activ[f]||{pasos:0,ej:[]}}
 function kcalPasos(p){const extra=Math.max(0,(+p||0)-BASE_PASOS);return extra*(+perfil.peso||75)*0.0005}
 function quemadas(f){const a=actDe(f);return Math.round(kcalPasos(a.pasos)+(a.ej||[]).reduce((s,e)=>s+(+e.kcal||0),0))}
 function guardarAct(f,a){activ[f]=a;LS.set('actividad',activ);pintarAct()}
-function guardarPasos(n){const p=Math.round(+(n??$('aPasos').value));if(!(p>=0))return;const f=hoyStr(),a=actDe(f);a.pasos=p;guardarAct(f,a);$('aPasos').value=''}
+function guardarPasos(n){const p=Math.round(+(n??$('aPasos').value));if(!(p>=0))return;const f=dia(),a=actDe(f);a.pasos=p;guardarAct(f,a);$('aPasos').value=''}
 function agregarEjercicio(){const min=+$('aMin').value;if(!min)return;const s=$('aTipo');const met=+s.value;
-  const kcal=Math.round((met-1)*(+perfil.peso||75)*min/60);const f=hoyStr(),a=actDe(f);(a.ej=a.ej||[]).push({tipo:s.options[s.selectedIndex].text,min,kcal});guardarAct(f,a);$('aMin').value=''}
-function borrarEj(i){const f=hoyStr(),a=actDe(f);a.ej.splice(i,1);guardarAct(f,a)}
-function pintarAct(){const f=hoyStr(),a=actDe(f),kp=Math.round(kcalPasos(a.pasos));
+  const kcal=Math.round((met-1)*(+perfil.peso||75)*min/60);const f=dia(),a=actDe(f);(a.ej=a.ej||[]).push({tipo:s.options[s.selectedIndex].text,min,kcal});guardarAct(f,a);$('aMin').value=''}
+function borrarEj(i){const f=dia(),a=actDe(f);a.ej.splice(i,1);guardarAct(f,a)}
+function pintarAct(){const f=dia(),a=actDe(f),kp=Math.round(kcalPasos(a.pasos));
+  $('aTit').textContent='🚶 Actividad '+(f===hoyStr()?'de hoy':'del '+new Date(f+'T12:00').toLocaleDateString('es-CL',{day:'numeric',month:'long'}));
   $('aKcal').textContent='+'+fmt(quemadas(f));
   $('aPasosTxt').innerHTML=a.pasos?'👣 <b>'+fmt(a.pasos)+' pasos</b> (~'+(a.pasos*0.75/1000).toFixed(1)+' km) → +'+fmt(kp)+' kcal<br><span class="muted" style="font-size:12px">Los primeros '+fmt(BASE_PASOS)+' pasos ya vienen incluidos en tu meta.</span>':'<span class="muted">Aún sin pasos registrados hoy.</span>';
   $('aLista').innerHTML=(a.ej||[]).map((e,i)=>'<div class="meal"><div class="x"><b>'+esc(e.tipo)+'</b><span>'+e.min+' min</span></div><span class="k">+'+fmt(e.kcal)+'</span><button class="del" onclick="borrarEj('+i+')">✕</button></div>').join('')}
