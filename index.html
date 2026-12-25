@@ -106,8 +106,8 @@ th{color:var(--s);font-weight:500;font-size:12px}
         <span class="chip" data-v="bajar de peso">⬇️ Bajar de peso</span><span class="chip" data-v="hacer músculo">💪 Hacer músculo</span>
         <span class="chip" data-v="definir (bajar grasa y mantener músculo)">🔥 Definir</span><span class="chip" data-v="mantener peso y comer sano">⚖️ Mantener</span></div>
       <div id="metaBox">
-        <div class="row"><div><label>Peso meta (kg)</label><input id="fMeta" type="number" inputmode="decimal" step="0.1" placeholder="78"></div>
-        <div><label>¿En cuántas semanas?</label><input id="fSem" type="number" inputmode="numeric" placeholder="12"></div></div>
+        <div class="row"><div><label>Peso meta (kg)</label><input id="fMeta" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 78"></div>
+        <div><label>¿En cuántas semanas?</label><input id="fSem" type="number" inputmode="numeric" placeholder="Ej: 12"></div></div>
         <p class="muted" id="kilosTxt" style="margin-top:6px"></p>
       </div>
       <label>¿Alguna enfermedad o condición?</label>
@@ -241,7 +241,7 @@ function actMeta(){
 
 function paso(n){
   if(n===2){const ok=$('fEdad').value&&$('fEst').value&&$('fPeso').value&&sel.sexo;if(!ok){alert('Completa sexo, edad, estatura y peso.');return}}
-  if(n===3){if(!sel.objetivo){alert('Elige tu objetivo.');return}calcPreview()}
+  if(n===3){if(!sel.objetivo){alert('Elige tu objetivo.');return}if(necesitaMeta()&&!(+$('fMeta').value>0&&+$('fMeta').value<+$('fPeso').value)){alert('Escribe tu peso meta (menor que tu peso actual).');return}calcPreview()}
   [1,2,3].forEach(i=>{$('p'+i).classList.toggle('hide',i!==n);$('st'+i).classList.toggle('on',i<=n)});
   window.scrollTo(0,0);
 }
@@ -279,6 +279,9 @@ function leerForm(){
 }
 function calcPreview(){const d=leerForm();const c=calcular(d);
   $('resumenPlan').innerHTML='<div class="tip ok" style="margin-top:14px">✨ Tu meta diaria será de <b>'+fmt(c.metaKcal)+' kcal</b> (gastas ~'+fmt(c.tdee)+').</div>'+(c.aviso?'<div class="tip warn">'+esc(c.aviso)+'</div>':'');}
+function necesitaMeta(){return sel.objetivo==='bajar de peso'||(sel.objetivo||'').startsWith('definir')}
+function guardarMeta(){const m=+$('pMeta').value,s=+$('pSem').value||0;if(!(m>0)){alert('Escribe tu peso meta.');return}
+  const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;const d=Object.assign({},perfil,{peso:act,pesoMeta:m,semanas:s});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);pintarProg();pintarHoy()}
 function guardarPerfil(){
   const d=leerForm();Object.assign(d,calcular(d));d.inicio=perfil&&perfil.inicio||hoyStr();d.pesoInicial=perfil&&perfil.pesoInicial||d.peso;
   perfil=d;LS.set('perfil',d);
@@ -421,8 +424,8 @@ $('fileShot').addEventListener('change',async e=>{const file=e.target.files[0];i
 function registrarPeso(){const kg=+$('nuevoPeso').value;if(!kg)return;const f=hoyStr();pesos=pesos.filter(x=>x.f!==f);pesos.push({f,kg});pesos.sort((a,b)=>a.f<b.f?-1:1);LS.set('pesos',pesos);
   perfil.peso=kg;Object.assign(perfil,calcular(perfil));LS.set('perfil',perfil);$('nuevoPeso').value='';pintarProg()}
 function pintarProg(){
-  const p=perfil,ini=p.pesoInicial||p.peso,act=pesos.length?pesos[pesos.length-1].kg:p.peso,baj=ini-act,falta=act-p.pesoMeta;
-  $('pesoInfo').innerHTML='<p>Empezaste en <b>'+ini+' kg</b> · hoy <b>'+act+' kg</b></p><p class="muted">'+(baj>0?'¡Llevas '+baj.toFixed(1)+' kg menos! 🎉 ':'')+(falta>0?'Te faltan '+falta.toFixed(1)+' kg para tu meta.':'¡Meta lograda! ✨')+'</p>';
+  const p=perfil,ini=p.pesoInicial||p.peso,act=pesos.length?pesos[pesos.length-1].kg:p.peso,baj=ini-act,falta=act-p.pesoMeta,sinMeta=(p.objetivo==='bajar de peso'||(p.objetivo||'').startsWith('definir'))&&!(p.pesoMeta<ini);
+  $('pesoInfo').innerHTML='<p>Empezaste en <b>'+ini+' kg</b> · hoy <b>'+act+' kg</b></p><p class="muted">'+(baj>0?'¡Llevas '+baj.toFixed(1)+' kg menos! 🎉 ':'')+(sinMeta?'':falta>0?'Te faltan '+falta.toFixed(1)+' kg para tu meta de <b>'+p.pesoMeta+' kg</b>.':'¡Meta lograda! ✨')+'</p>'+(sinMeta?'<div class="tip warn">Aún no tienes peso meta. Escríbelo aquí:</div><div class="row"><input id="pMeta" type="number" inputmode="decimal" step="0.1" placeholder="Peso meta (kg)"><input id="pSem" type="number" inputmode="numeric" placeholder="Semanas"></div><button class="btn" onclick="guardarMeta()">Guardar meta</button>':'');
   const ult=pesos.slice(-10);if(ult.length){const mn=Math.min(...ult.map(x=>x.kg))-1,mx=Math.max(...ult.map(x=>x.kg))+1;
     $('chartPeso').innerHTML=ult.map(x=>'<div>'+x.kg+'<i style="height:'+(15+(x.kg-mn)/(mx-mn)*80)+'%;background:#a855f7"></i>'+x.f.slice(8)+'/'+x.f.slice(5,7)+'</div>').join('')}
   const dias=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dias.push(hoyStr(d))}
