@@ -32,7 +32,6 @@ module.exports = async function handler(req, res) {
       }
       imagen = { mimeType: mimeType || 'image/jpeg', data: imageBase64 };
       const nota = String(body.nota || '').slice(0, 200);
-      usarRazonamiento = true;
       prompt = `Eres nutricionista experto en comida chilena y latinoamericana.
 Analiza la foto del plato (o bebida/snack) y estima la cantidad REAL que aparece, no una porción estándar.
 Método obligatorio:
@@ -76,7 +75,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
       return res.status(400).json({ error: 'Acción desconocida.' });
     }
 
-    const modelos = accion === 'foto' ? ['gemini-2.5-flash', 'gemini-flash-lite-latest'] : ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+    const modelos = accion === 'foto' ? ['gemini-flash-latest', 'gemini-flash-lite-latest'] : ['gemini-flash-latest', 'gemini-flash-lite-latest'];
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     for (const m of modelos) {
