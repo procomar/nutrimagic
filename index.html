@@ -423,6 +423,7 @@ function detMacro(m,keep){if(!keep)macSel=macSel===m?null:m;document.querySelect
       h+='<tr'+(exc>0&&k===0?' class="top"':'')+' onclick="verComida('+x.i+')" style="cursor:pointer"><td><b>'+esc(x.c.nombre)+'</b><br><span class="muted" style="font-size:11px">'+esc(x.c.hora||'')+(al?' · '+esc(al):'')+'</span></td><td class="n">'+Math.round(x.v)+'</td><td class="n">'+Math.round(x.v/tot*100)+'%</td><td class="n">'+(meta?Math.round(x.v/meta*100)+'%':'—')+'</td></tr>'});
     h+='</table>';if(exc>0)h+='<p style="font-size:12px;margin-top:6px">🔎 Lo que más te subió: <b>'+esc(l[0].c.nombre)+'</b> ('+Math.round(l[0].v)+' g).</p>';}
   box.innerHTML=h+'</div>';}
+document.addEventListener('click',e=>{if(macSel&&!e.target.closest('#macDet')&&!e.target.closest('.mac')){macSel=null;detMacro(null,true)}});
 function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=dia();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
 
 function pintarPlan(){

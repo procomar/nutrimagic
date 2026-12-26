@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutrimagic-v28';
+const CACHE_NAME = 'nutrimagic-v29';
 const APP_SHELL = [
   '/',
   '/index.html',
