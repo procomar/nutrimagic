@@ -40,6 +40,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--m2)}
 .ring .sm{font-size:12px;color:var(--s)}
 .macros{display:flex;gap:10px;margin-top:6px}
 .mac{flex:1;text-align:center;font-size:12px;color:var(--s)}
+.mac{cursor:pointer;border-radius:12px;padding:4px 2px}.mac.on{background:#ede9fe}
+.mdet{margin-top:10px;background:#fff;border-radius:14px;padding:10px 12px;border:1px solid #ddd6fe}
+.mdet table{width:100%;border-collapse:collapse;font-size:13px}.mdet td,.mdet th{padding:6px 4px;border-bottom:1px solid #eee;text-align:left}.mdet th{font-size:11px;color:var(--s);font-weight:600}
+.mdet td.n{text-align:right;white-space:nowrap}.mdet tr.top td{background:#fef2f2}
 .mac b{display:block;font-size:15px;color:var(--t)}
 .bar{height:6px;background:#eee;border-radius:9px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
 .meal{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--b)}
@@ -151,10 +155,12 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <p class="muted" style="text-align:center" id="kLinea"></p>
     <p style="text-align:center;font-size:13px;margin-top:4px" id="kRango"></p>
     <div class="macros">
-      <div class="mac">Proteína<b id="mP">0 g</b><div class="bar"><i id="bP" style="background:#7c3aed"></i></div></div>
-      <div class="mac">Carbos<b id="mC">0 g</b><div class="bar"><i id="bC" style="background:#f59e0b"></i></div></div>
-      <div class="mac">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ef4444"></i></div></div>
+      <div class="mac" data-m="p" onclick="detMacro('p')">Proteína<b id="mP">0 g</b><div class="bar"><i id="bP" style="background:#7c3aed"></i></div></div>
+      <div class="mac" data-m="c" onclick="detMacro('c')">Carbos<b id="mC">0 g</b><div class="bar"><i id="bC" style="background:#f59e0b"></i></div></div>
+      <div class="mac" data-m="g" onclick="detMacro('g')">Grasa<b id="mG">0 g</b><div class="bar"><i id="bG" style="background:#ef4444"></i></div></div>
     </div>
+    <p class="muted" style="text-align:center;font-size:11px;margin-top:4px">Toca proteína, carbos o grasa para ver de dónde vienen</p>
+    <div id="macDet"></div>
   </div>
   <div class="card">
     <h2><span id="tituloComi">Hoy comí</span> <span class="muted" id="fechaHoy"></span></h2>
@@ -374,7 +380,7 @@ function pintarHoy(){
   $('kLinea').innerHTML='<span style="display:block;font-size:13px">🍽️ Llevas comido</span><b style="font-size:30px;font-weight:800;color:var(--m)">'+fmt(t.k)+'</b> <span style="font-size:16px;color:var(--t)">de '+fmt(meta)+' kcal</span>'+(q?'<span style="display:block;font-size:12px">incluye +'+fmt(q)+' por actividad 🚶</span>':'');
   {const mn=perfil.sexo==='mujer'?1200:1500;$('kRango').innerHTML=meta>mn?'🎯 Come entre <b>'+fmt(mn)+'</b> (mínimo sano) y <b>'+fmt(meta)+'</b> kcal (máximo)':'🎯 Tu máximo es <b>'+fmt(meta)+'</b> kcal, que también es el mínimo sano';}
   const set=(id,b,v,m)=>{$(id).textContent=Math.round(v)+' / '+m+' g';$(b).style.width=Math.min(100,v/m*100)+'%'};
-  set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);
+  set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);if(typeof detMacro==='function')detMacro(macSel,true);
   $('fechaHoy').textContent=fd.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
   const l=comidasDe(f);
   $('listaHoy').innerHTML=l.length?l.map((c,i)=>'<div class="meal" onclick="verComida('+i+')" style="cursor:pointer">'+(c.foto?'<img src="'+c.foto+'">':'<img alt="">')+'<div class="x"><b>'+esc(c.nombre)+'</b><span>'+esc(c.hora)+' · P '+Math.round(c.proteina||0)+' · C '+Math.round(c.carbohidratos||0)+' · G '+Math.round(c.grasa||0)+'</span></div><span class="k">'+fmt(c.kcal)+'</span><button class="del" onclick="event.stopPropagation();borrar('+i+')">✕</button></div>').join('')+'<p class="muted" style="font-size:12px;margin-top:6px">Toca una comida para ver el detalle o corregirla.</p>'
@@ -404,6 +410,19 @@ function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
       LS.set('diario',diario);pintarHoy();verComida(i)}
     catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false;$('vRecalc').textContent='✨ Recalcular con IA'}};
 }
+let macSel=null;
+function detMacro(m,keep){if(!keep)macSel=macSel===m?null:m;document.querySelectorAll('.mac').forEach(x=>x.classList.toggle('on',x.dataset.m===macSel));
+  const box=$('macDet');if(!macSel){box.innerHTML='';return}
+  const K={p:['proteina','Proteína','metaProt'],c:['carbohidratos','Carbos','metaCarb'],g:['grasa','Grasa','metaGrasa']}[macSel];
+  const l=comidasDe(dia()).map((c,i)=>({i,c,v:+c[K[0]]||0})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const tot=l.reduce((a,x)=>a+x.v,0),meta=perfil[K[2]]||0,exc=tot-meta;
+  let h='<div class="mdet"><b>'+K[1]+': '+Math.round(tot)+' de '+meta+' g</b>'+(exc>0?' <span style="color:#b91c1c">· te pasaste '+Math.round(exc)+' g</span>':' <span class="muted">· te quedan '+Math.round(-exc)+' g</span>');
+  if(!l.length)h+='<p class="muted" style="margin-top:6px">Ninguna comida de este día aporta '+K[1].toLowerCase()+'.</p>';
+  else{h+='<table style="margin-top:6px"><tr><th>Comida</th><th class="n">g</th><th class="n">% del día</th><th class="n">% de tu meta</th></tr>';
+    l.forEach((x,k)=>{const al=(x.c.alimentos||[]).map(a=>a.nombre).filter(Boolean).join(', ');
+      h+='<tr'+(exc>0&&k===0?' class="top"':'')+' onclick="verComida('+x.i+')" style="cursor:pointer"><td><b>'+esc(x.c.nombre)+'</b><br><span class="muted" style="font-size:11px">'+esc(x.c.hora||'')+(al?' · '+esc(al):'')+'</span></td><td class="n">'+Math.round(x.v)+'</td><td class="n">'+Math.round(x.v/tot*100)+'%</td><td class="n">'+(meta?Math.round(x.v/meta*100)+'%':'—')+'</td></tr>'});
+    h+='</table>';if(exc>0)h+='<p style="font-size:12px;margin-top:6px">🔎 Lo que más te subió: <b>'+esc(l[0].c.nombre)+'</b> ('+Math.round(l[0].v)+' g).</p>';}
+  box.innerHTML=h+'</div>';}
 function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=dia();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
 
 function pintarPlan(){
