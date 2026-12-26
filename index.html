@@ -410,7 +410,7 @@ function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
       LS.set('diario',diario);pintarHoy();verComida(i)}
     catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false;$('vRecalc').textContent='✨ Recalcular con IA'}};
 }
-let macSel=null;
+var macSel=null;
 function detMacro(m,keep){if(!keep)macSel=macSel===m?null:m;document.querySelectorAll('.mac').forEach(x=>x.classList.toggle('on',x.dataset.m===macSel));
   const box=$('macDet');if(!macSel){box.innerHTML='';return}
   const K={p:['proteina','Proteína','metaProt'],c:['carbohidratos','Carbos','metaCarb'],g:['grasa','Grasa','metaGrasa']}[macSel];
