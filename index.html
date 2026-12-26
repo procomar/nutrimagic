@@ -392,17 +392,17 @@ function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
    '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="vK" type="number" value="'+Math.round(c.kcal||0)+'"></div><div><label>Prot</label><input id="vP" type="number" value="'+Math.round(c.proteina||0)+'"></div><div><label>Carb</label><input id="vC" type="number" value="'+Math.round(c.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="vG" type="number" value="'+Math.round(c.grasa||0)+'"></div></div>'+
    (c.comentario?'<div class="tip">💬 '+esc(c.comentario)+'</div>':'')+
    '<button class="btn" id="vGuardar">💾 Guardar cambios</button>'+
-   '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><input id="vCorr" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button>'+
-   '<button class="btn sec" style="color:#b91c1c;background:#fee2e2" id="vBorrar">🗑️ Borrar comida</button><button class="btn sec" onclick="cerrar()">Cerrar</button><div id="vRes"></div>');
+   '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><input id="vCorr" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button><div id="vRes"></div>'+
+   '<button class="btn sec" style="color:#b91c1c;background:#fee2e2" id="vBorrar">🗑️ Borrar comida</button><button class="btn sec" onclick="cerrar()">Cerrar</button>');
   $('vGuardar').onclick=()=>{Object.assign(c,{nombre:$('vN').value.trim()||c.nombre,kcal:+$('vK').value,proteina:+$('vP').value,carbohidratos:+$('vC').value,grasa:+$('vG').value,factor:window._vf,base:window._vb,alimentos:ctxG.list});LS.set('diario',diario);pintarHoy();cerrar()};
   $('vBorrar').onclick=()=>{cerrar();borrar(i)};
   $('vRecalc').onclick=async()=>{const corr=$('vCorr').value.trim();if(!corr){$('vCorr').focus();return}
-    $('vRecalc').disabled=true;$('vRes').innerHTML=cargando('Recalculando…');
+    $('vRecalc').disabled=true;$('vRecalc').textContent='🪄 Recalculando…';$('vRes').innerHTML=cargando('La magia está recalculando tu comida…');$('vRes').scrollIntoView({behavior:'smooth',block:'center'});
     try{const desc=c.nombre+((c.alimentos||[]).length?' ('+c.alimentos.map(a=>a.nombre+' '+(a.porcion||'')).join(', ')+')':'');
       const desc2=c.nombre+' — '+(c.alimentos||[]).map(a=>a.nombre+' '+(a.porcion||'')+(a.kcal?' ('+a.kcal+' kcal)':'')).join(', ')+' — total '+(c.kcal||0)+' kcal';const d=await ia('corregir',{previo:desc2,correccion:corr});
       Object.assign(c,{nombre:d.nombre||c.nombre,kcal:+d.kcal||0,proteina:+d.proteina||0,carbohidratos:+d.carbohidratos||0,grasa:+d.grasa||0,alimentos:d.alimentos||c.alimentos,comentario:d.comentario||'',base:{k:+d.kcal||0,p:+d.proteina||0,c:+d.carbohidratos||0,g:+d.grasa||0},factor:1});
       LS.set('diario',diario);pintarHoy();verComida(i)}
-    catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false}};
+    catch(e){$('vRes').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('vRecalc').disabled=false;$('vRecalc').textContent='✨ Recalcular con IA'}};
 }
 function borrar(i){if(!confirm('¿Borrar esta comida?'))return;const f=dia();diario[f].splice(i,1);LS.set('diario',diario);pintarHoy()}
 
