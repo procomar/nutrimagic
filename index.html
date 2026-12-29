@@ -26,6 +26,11 @@ label{display:block;font-size:13px;color:var(--s);margin:10px 0 4px}
 input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--b);border-radius:12px;font-size:16px;background:#fff;color:var(--t)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--m2)}
 .row{display:flex;gap:10px}.row>*{flex:1}
+.micw{display:flex;gap:8px;align-items:flex-start}.micw>textarea,.micw>input{flex:1}
+.mic{flex:0 0 52px;height:52px;border:0;border-radius:14px;font-size:24px;background:#ede9fe;color:var(--m);cursor:pointer}
+.mic.on{background:#dc2626;color:#fff;animation:pulso 1s infinite}
+@keyframes pulso{50%{box-shadow:0 0 0 8px rgba(220,38,38,.25)}}
+.micst{font-size:12px;color:var(--s);margin-top:4px;min-height:14px}
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;font-size:16px;font-weight:600;background:linear-gradient(135deg,var(--m),var(--m2));color:#fff;margin-top:14px;cursor:pointer}
 .btn.sec{background:#ede9fe;color:var(--m)}
 .btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin-top:0}
@@ -399,7 +404,7 @@ function verComida(i){const f=dia(),c=comidasDe(f)[i];if(!c)return;
    '<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="vK" type="number" value="'+Math.round(c.kcal||0)+'"></div><div><label>Prot</label><input id="vP" type="number" value="'+Math.round(c.proteina||0)+'"></div><div><label>Carb</label><input id="vC" type="number" value="'+Math.round(c.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="vG" type="number" value="'+Math.round(c.grasa||0)+'"></div></div>'+
    (c.comentario?'<div class="tip">💬 '+esc(c.comentario)+'</div>':'')+
    '<button class="btn" id="vGuardar">💾 Guardar cambios</button>'+
-   '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><input id="vCorr" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button><div id="vRes"></div>'+
+   '<label style="margin-top:14px;display:block">¿La IA se equivocó? Dile qué corregir</label><div class="micw"><textarea id="vCorr" rows="2" placeholder="Ej: eran 2 panes, no 1 · era pollo, no cerdo"></textarea><button type="button" class="mic" onclick="dictar(\'vCorr\',this)">🎤</button></div><div class="micst" id="vCorr_st"></div><button class="btn sec" id="vRecalc">✨ Recalcular con IA</button><div id="vRes"></div>'+
    '<button class="btn sec" style="color:#b91c1c;background:#fee2e2" id="vBorrar">🗑️ Borrar comida</button><button class="btn sec" onclick="cerrar()">Cerrar</button>');
   $('vGuardar').onclick=()=>{Object.assign(c,{nombre:$('vN').value.trim()||c.nombre,kcal:+$('vK').value,proteina:+$('vP').value,carbohidratos:+$('vC').value,grasa:+$('vG').value,factor:window._vf,base:window._vb,alimentos:ctxG.list});LS.set('diario',diario);pintarHoy();cerrar()};
   $('vBorrar').onclick=()=>{cerrar();borrar(i)};
@@ -479,11 +484,25 @@ async function pedirIdeas(){
   $('btnIdeas').disabled=false;$('btnIdeas').textContent='🔄 Otras 3 ideas';
 }
 
+// ---------- voz ----------
+let recAct=null;
+function dictar(id,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,st=$(id+'_st');
+  if(recAct){recAct.stop();return}
+  if(!SR){st.textContent='Tu navegador no permite dictar aquí. Usa el 🎤 de tu teclado.';$(id).focus();return}
+  const r=new SR();r.lang='es-CL';r.interimResults=true;r.continuous=true;
+  const el=$(id),base=el.value?el.value.replace(/\s+$/,'')+' ':'';let fin='';
+  r.onstart=()=>{recAct=r;btn.classList.add('on');btn.textContent='⏹';st.textContent='Te escucho… toca ⏹ cuando termines.'};
+  r.onresult=e=>{let tmp='';for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;if(e.results[k].isFinal)fin+=t+' ';else tmp+=t}el.value=(base+fin+tmp).trim()};
+  r.onerror=e=>{st.textContent=e.error==='not-allowed'?'Permite el micrófono para dictar.':(e.error==='no-speech'?'No te escuché, intenta de nuevo.':'No se pudo dictar ('+e.error+').')};
+  r.onend=()=>{recAct=null;btn.classList.remove('on');btn.textContent='🎤';if(st.textContent.startsWith('Te escucho'))st.textContent=el.value?'Listo. Puedes corregir el texto si quieres.':''};
+  try{r.start()}catch(e){st.textContent='No se pudo iniciar el micrófono.'}
+}
 // ---------- foto ----------
 function abrirCamara(){$('fileCam').value='';$('fileCam').click()}
 $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   const big=await reducir(f,1280,0.82),mini=await reducir(f,320,0.7);
-  abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? (opcional)</label><input id="notaFoto" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
+  abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? Escríbelo o dilo con 🎤 (opcional)</label><div class="micw"><textarea id="notaFoto" rows="2" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"></textarea><button type="button" class="mic" onclick="dictar(\'notaFoto\',this)">🎤</button></div><div class="micst" id="notaFoto_st"></div><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
   $('btnAnal').onclick=()=>analizar(big,mini);
 });
 let baseFoto=null,factorFoto=1,ctxG=null;
@@ -510,7 +529,7 @@ async function analizar(big,mini){
   }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
 }
 function abrirManual(){
-  abrir('<h2>Anotar comida</h2><label>¿Qué comiste?</label><input id="mN" placeholder="Ej: marraqueta con palta"><p class="muted" style="margin-top:6px">Si no sabes las calorías, déjalas en blanco y la IA las estima.</p><div class="row"><div><label>Kcal</label><input id="mK" type="number" inputmode="numeric"></div><div><label>Proteína g</label><input id="mP2" type="number" inputmode="numeric"></div></div><button class="btn" id="btnMan">Guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resMan"></div>');
+  abrir('<h2>Anotar comida</h2><label>¿Qué comiste? Escríbelo o dilo con 🎤</label><div class="micw"><textarea id="mN" rows="2" placeholder="Ej: marraqueta con palta"></textarea><button type="button" class="mic" onclick="dictar(\'mN\',this)">🎤</button></div><div class="micst" id="mN_st"></div><p class="muted" style="margin-top:6px">Si no sabes las calorías, déjalas en blanco y la IA las estima.</p><div class="row"><div><label>Kcal</label><input id="mK" type="number" inputmode="numeric"></div><div><label>Proteína g</label><input id="mP2" type="number" inputmode="numeric"></div></div><button class="btn" id="btnMan">Guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resMan"></div>');
   $('btnMan').onclick=async()=>{const n=$('mN').value.trim();if(!n)return;
     if($('mK').value){agregar({nombre:n,kcal:+$('mK').value,proteina:+$('mP2').value||0,carbohidratos:0,grasa:0});cerrar();return}
     $('btnMan').disabled=true;$('resMan').innerHTML=cargando('Calculando…');
@@ -521,8 +540,9 @@ function abrirManual(){
 const PIXEL='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 function agregar(c){const f=dia();c.hora=f===hoyStr()?new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'agregado después';(diario[f]=diario[f]||[]).push(c);
   try{LS.set('diario',diario)}catch(e){c.foto='';LS.set('diario',diario)}pintarHoy()}
-function abrir(h){$('sheet').innerHTML=h;$('modal').classList.remove('hide');history.pushState({m:1},'')}
-function cerrar(){$('modal').classList.add('hide')}
+function pararMic(){if(recAct)try{recAct.stop()}catch(e){}}
+function abrir(h){pararMic();$('sheet').innerHTML=h;$('modal').classList.remove('hide');history.pushState({m:1},'')}
+function cerrar(){pararMic();$('modal').classList.add('hide')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')cerrar()});
 function reducir(file,max,q){return new Promise(res=>{const img=new Image();img.onload=()=>{let w=img.width,h=img.height;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);res(cv.toDataURL('image/jpeg',q));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)})}
