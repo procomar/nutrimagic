@@ -150,8 +150,8 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <button class="btn sec small" style="margin:0;width:44px;padding:10px 0" id="btnSig" onclick="moverDia(1)">▶</button>
   </div>
   <div class="card">
-    <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#ede9fe" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
-      <div class="in"><span class="big" id="kRest">0</span><span class="sm" id="kRestTxt">kcal disponibles</span></div></div>
+    <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="74" stroke="#ede9fe" stroke-width="14" fill="none"/><circle id="ringC" cx="85" cy="85" r="74" stroke="url(#gr)" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/><circle id="ringR" cx="85" cy="85" r="74" stroke="#ef4444" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465" style="transition:stroke-dashoffset .6s"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
+      <div class="in"><span class="big" id="kRest">0</span><span class="sm" id="kRestTxt">kcal comidas</span></div></div>
     <p class="muted" style="text-align:center" id="kLinea"></p>
     <p style="text-align:center;font-size:13px;margin-top:4px" id="kRango"></p>
     <div class="macros">
@@ -374,10 +374,11 @@ function pintarHoy(){
   $('diaTxt').textContent=esHoy?'Hoy':(f===hoyStr(ay)?'Ayer':fd.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'}));
   $('diaPick').value=f;$('diaPick').max=hoyStr();$('btnSig').style.visibility=esHoy?'hidden':'visible';
   $('tituloComi').textContent=esHoy?'Hoy comí':'Ese día comí';
-  $('kRest').textContent=fmt(Math.abs(rest));$('kRestTxt').textContent=rest>=0?'kcal disponibles':'kcal pasado 😅';
-  $('kRest').style.color=rest>=0?'':'#ef4444';
+  $('kRest').textContent=fmt(t.k);$('kRestTxt').textContent='de '+fmt(meta)+' kcal';
+  $('kRest').style.color=rest>=0?'var(--m)':'#ef4444';
   $('ringC').style.strokeDashoffset=465-465*Math.min(1,t.k/meta);
-  $('kLinea').innerHTML='<span style="display:block;font-size:13px">🍽️ Llevas comido</span><b style="font-size:30px;font-weight:800;color:var(--m)">'+fmt(t.k)+'</b> <span style="font-size:16px;color:var(--t)">de '+fmt(meta)+' kcal</span>'+(q?'<span style="display:block;font-size:12px">incluye +'+fmt(q)+' por actividad 🚶</span>':'');
+  $('ringR').style.strokeDashoffset=rest<0?465-465*Math.min(1,-rest/meta):465;
+  $('kLinea').innerHTML=(rest<0?'<span style="display:block;font-size:13px">Te pasaste</span><b style="font-size:30px;font-weight:800;color:#ef4444">'+fmt(-rest)+'</b> <span style="font-size:16px;color:var(--t)">kcal 😅</span>':'<span style="display:block;font-size:13px">Te quedan</span><b style="font-size:30px;font-weight:800;color:var(--m)">'+fmt(rest)+'</b> <span style="font-size:16px;color:var(--t)">kcal</span>')+(q?'<span style="display:block;font-size:12px">meta incluye +'+fmt(q)+' por actividad 🚶</span>':'');
   {const mn=perfil.sexo==='mujer'?1200:1500;$('kRango').innerHTML=meta>mn?'🎯 Come entre <b>'+fmt(mn)+'</b> (mínimo sano) y <b>'+fmt(meta)+'</b> kcal (máximo)':'🎯 Tu máximo es <b>'+fmt(meta)+'</b> kcal, que también es el mínimo sano';}
   const set=(id,b,v,m)=>{$(id).textContent=Math.round(v)+' / '+m+' g';$(b).style.width=Math.min(100,v/m*100)+'%'};
   set('mP','bP',t.p,perfil.metaProt);set('mC','bC',t.c,perfil.metaCarb);set('mG','bG',t.g,perfil.metaGrasa);if(typeof detMacro==='function')detMacro(macSel,true);
