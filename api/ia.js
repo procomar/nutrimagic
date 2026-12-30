@@ -102,7 +102,9 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
       return res.status(400).json({ error: 'Acción desconocida.' });
     }
 
-    const modelos = accion === 'foto' ? ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemma-3-27b-it'] : ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.0-flash', 'gemma-3-27b-it'];
+    // 2.5-flash-lite y 2.0-flash ya no existen (404, 29-dic). Foto: modelo rápido con razonamiento mínimo.
+    const modelos = accion === 'foto' ? ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemma-3-27b-it'] : ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemma-3-27b-it'];
+    const T0 = Date.now();
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     async function ejecutar(pr) {
@@ -142,7 +144,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
       const r = await ejecutar(pr);
       if (!r.ok) break;
       const prob = problemas(r.data);
-      if (!prob.length) return res.status(200).json({ ok: true, model: r.model, data: r.data, avisos: errores });
+      if (!prob.length) return res.status(200).json({ ok: true, model: r.model, ms: Date.now() - T0, data: r.data, avisos: errores });
       ultimo = { r, prob };
       pr = prompt + '\n\nTu respuesta anterior tuvo errores: ' + prob.join(' ') + ' Entrega una versión corregida.';
     }
@@ -194,7 +196,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     const parts = [{ text: prompt }];
     if (imagen) parts.push({ inlineData: imagen });
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ACC === 'semana' ? 60000 : 30000);
+    const timer = setTimeout(() => ctrl.abort(), ACC === 'semana' ? 60000 : (ACC === 'foto' ? 15000 : 30000));
     let resp;
     try {
       resp = await fetch(url, {
@@ -207,7 +209,7 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
             temperature: 0.4,
             maxOutputTokens: 8192,
             responseMimeType: 'application/json',
-            ...(/^gemini-2\.0/.test(model) ? {} : { thinkingConfig: { thinkingBudget: sinRazonar ? 0 : 1024 } })
+            ...(/-latest$|gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: sinRazonar ? 'minimal' : 'low' } } : { thinkingConfig: { thinkingBudget: sinRazonar ? 0 : 1024 } })
           }
         })
       });

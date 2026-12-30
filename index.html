@@ -500,7 +500,7 @@ function dictar(id,btn){
 // ---------- foto ----------
 function abrirCamara(){$('fileCam').value='';$('fileCam').click()}
 $('fileCam').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  const big=await reducir(f,1280,0.82),mini=await reducir(f,320,0.7);
+  const big=await reducir(f,1024,0.8),mini=await reducir(f,320,0.7);
   abrir('<img class="prev" src="'+big+'"><label>¿Algo que la foto no muestre? Escríbelo o dilo con 🎤 (opcional)</label><div class="micw"><textarea id="notaFoto" rows="2" placeholder="Ej: con 2 cucharadas de aceite, bebida zero"></textarea><button type="button" class="mic" onclick="dictar(\'notaFoto\',this)">🎤</button></div><div class="micst" id="notaFoto_st"></div><button class="btn" id="btnAnal">✨ Contar calorías</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resFoto"></div>');
   $('btnAnal').onclick=()=>analizar(big,mini);
 });
