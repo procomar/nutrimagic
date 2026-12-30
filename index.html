@@ -178,7 +178,6 @@ th{color:var(--s);font-weight:500;font-size:12px}
 <section id="vPlan" class="hide">
   <div class="card"><h2>Mi plan</h2><div id="planResumen"></div></div>
   <div class="card"><h2>📅 Menú de la semana</h2><p class="muted">Un menú distinto para cada día. Toca el día que quieras.</p><div id="semBox"></div><button class="btn" id="btnSem" onclick="pedirSemana()">✨ Armar menú semanal</button></div>
-  <div class="card"><h2>🍽️ Menú de hoy</h2><p class="muted">La IA arma tu día según tu meta y tu tipo de dieta.</p><div id="menuBox"></div><button class="btn" id="btnMenu" onclick="pedirMenu()">✨ Armar menú</button></div>
   <div class="card"><h2>👩‍🍳 3 ideas para cocinar</h2>
     <select id="ideaMomento"><option>almuerzo</option><option>cena</option><option>desayuno</option><option>once</option><option>colación</option></select>
     <div id="ideasBox"></div><button class="btn" id="btnIdeas" onclick="pedirIdeas()">✨ Dame 3 ideas</button></div>
@@ -345,7 +344,7 @@ function pintarDatos(){const p=perfil;if(!p)return;const act=pesos.length?pesos[
 function opcDietas(){const rg=$('reglaDieta');if(rg&&perfil)rg.textContent='📚 Regla: '+(REGLAS[perfil.dieta]||REGLAS['mixta equilibrada']);const h=DIETAS.map(x=>'<option value="'+x[0]+'"'+(perfil&&x[0]===perfil.dieta?' selected':'')+'>'+x[1]+'</option>').join('');['selDieta'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h})}
 function cambiarDieta(v){if(!perfil||!v||v===perfil.dieta)return;const act=pesos.length?pesos[pesos.length-1].kg:perfil.peso;
   const d=Object.assign({},perfil,{dieta:v,peso:act});Object.assign(d,calcular(d));perfil=d;LS.set('perfil',d);LS.set('menu',null);LS.set('semana',null);$('semBox').innerHTML='';$('btnSem').textContent='✨ Armar menú semanal';
-  $('menuBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú» para tu menú nuevo.</div>';opcDietas();pintarHoy();pintarPlan();pintarDatos()}
+  $('semBox').innerHTML='<div class="tip ok">Listo, dieta '+esc(v)+': proteína '+d.metaProt+' g · carbos '+d.metaCarb+' g · grasa '+d.metaGrasa+' g. Toca «Armar menú semanal» para tu semana nueva.</div>';opcDietas();pintarHoy();pintarPlan();pintarDatos()}
 function editarPerfil(){
   const p=perfil;$('fNombre').value=p.nombre||'';$('fEdad').value=p.edad;$('fEst').value=p.estatura;$('fPeso').value=p.peso;$('fAct').value=String(p.actividad);
   $('fMeta').value=p.pesoMeta||'';$('fSem').value=p.semanas||'';$('fNo').value=p.noCome||'';
@@ -442,7 +441,7 @@ function pintarPlan(){
   $('planResumen').innerHTML=txt;
   opcDietas();
   if(/keto/.test(p.dieta||''))$('planResumen').innerHTML+='<div class="tip">🥓 Keto: máximo ~'+p.metaCarb+' g de carbohidratos al día. Sin pan, arroz, papas, fideos, legumbres, azúcar ni frutas dulces.</div>';
-  const m=LS.get('menu',null);if(m&&m.f===hoyStr())pintarMenu(m.d);
+
   pintarSemana();
 }
 async function ia(accion,extra){
