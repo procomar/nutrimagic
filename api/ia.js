@@ -108,6 +108,14 @@ Responde SOLO un JSON: {"ideas":[{"nombre":string,"tiempo":string (ej. "20 min")
     // foto usa el modelo más preciso primero (pedido de Marco 25-dic)
     const errores = [];
     async function ejecutar(pr) {
+      if (accion === 'foto') {
+        // Foto: se le pregunta a los dos modelos a la vez y gana el primero que responde bien (29-dic, Marco: muy lento).
+        const carrera = ['gemini-flash-latest', 'gemini-flash-lite-latest'].map(m => llamar(m, pr, imagen, true).then(r => { if (r.ok) return { ok: true, model: m, data: r.data }; errores.push(r.error); throw new Error(r.error); }));
+        try { return await Promise.any(carrera); } catch (e) {}
+        const r = await llamar('gemma-3-27b-it', pr, imagen, true);
+        if (r.ok) return { ok: true, model: 'gemma-3-27b-it', data: r.data };
+        errores.push(r.error); return { ok: false };
+      }
       for (const m of modelos) {
         let r = await llamar(m, pr, imagen, !usarRazonamiento);
         if (!r.ok && /503|high demand|overloaded/i.test(r.error)) { await new Promise(s => setTimeout(s, 1500)); r = await llamar(m, pr, imagen, !usarRazonamiento); }
