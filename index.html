@@ -93,11 +93,16 @@ th{color:var(--s);font-weight:500;font-size:12px}
 #splash b{font-size:44px;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,#6d28d9,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
+<style>#btnLetra{position:absolute;right:54px;top:14px;z-index:2;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:12px;padding:6px 10px;font-size:16px;font-weight:700}</style>
+<script>(function(){try{var z=JSON.parse(localStorage.getItem('nm_letra'))||1;document.documentElement.style.zoom=z}catch(e){}})();
+var LETRAS=[1,1.15,1.3,1.5];function letraTxt(z){return z==1?'Normal':z==1.15?'Grande':z==1.3?'Muy grande':'Enorme'}
+function cambiarLetra(){var z=1;try{z=JSON.parse(localStorage.getItem('nm_letra'))||1}catch(e){}var i=LETRAS.indexOf(z);z=LETRAS[(i+1)%LETRAS.length];localStorage.setItem('nm_letra',JSON.stringify(z));document.documentElement.style.zoom=z;var b=document.getElementById('btnLetraAj');if(b)b.textContent='🔠 Tamaño de letra: '+letraTxt(z)}
+</script>
 </head>
 <body>
 <div id="splash"><b>Nutri</b><img src="/icon-512.png" alt=""><b>Magic</b></div>
 <script>window.addEventListener("load",()=>setTimeout(()=>{const s=document.getElementById("splash");s.classList.add("out");setTimeout(()=>s.remove(),600)},1300))</script>
-<header><h1>NutriMagic</h1><p id="saludo">Tu plan con un toque de magia</p></header>
+<header><button id="btnLetra" onclick="cambiarLetra()" aria-label="Tamaño de letra">Aa</button><h1>NutriMagic</h1><p id="saludo">Tu plan con un toque de magia</p></header>
 <main>
 
 <!-- ONBOARDING -->
@@ -221,7 +226,9 @@ th{color:var(--s);font-weight:500;font-size:12px}
     <select id="selDieta" onchange="cambiarDieta(this.value)" style="width:100%;margin-top:8px"></select>
     <p class="muted" id="reglaDieta" style="font-size:12px;margin-top:8px"></p><div id="macrosDieta"></div></div>
   <div class="card"><h2>⚙️ Ajustes</h2><button class="btn sec" onclick="editarPerfil()">✏️ Cambiar mis datos u objetivo</button>
+    <button class="btn sec" id="btnLetraAj" onclick="cambiarLetra()">🔠 Tamaño de letra: Normal</button>
     <button class="btn sec" onclick="exportar()">💾 Respaldar mis datos</button>
+    <script>(function(){var z=1;try{z=JSON.parse(localStorage.getItem('nm_letra'))||1}catch(e){}document.getElementById('btnLetraAj').textContent='🔠 Tamaño de letra: '+letraTxt(z)})()</script>
     <p class="muted" style="margin-top:10px;font-size:12px">NutriMagic da estimaciones. Si tienes una enfermedad, confirma tu plan con tu médico o nutricionista.</p></div>
 </section>
 </main>
