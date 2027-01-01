@@ -37,6 +37,11 @@ module.exports = async function handler(req, res) {
       }
       imagen = { mimeType: mimeType || 'image/jpeg', data: imageBase64 };
       const nota = String(body.nota || '').slice(0, 200);
+      const correccion = String(body.correccion || '').slice(0, 300).trim();
+      const previo = String(body.previo || '').slice(0, 400);
+      const corrTxt = correccion ? `
+CORRECCIÓN DEL USUARIO (MANDA SOBRE LO QUE SE VE EN LA FOTO): ${previo ? 'antes se estimó "' + previo + '", pero ' : ''}el usuario dice que en realidad es: "${correccion}".
+Toma la corrección como la verdad aunque la foto parezca otra cosa: cambia el nombre, los alimentos, las cantidades, las kcal y los macros según lo que dice el usuario. Usa la foto solo para estimar el tamaño o la cantidad de lo que el usuario indica. Marca "es_comida": true.` : '';
       prompt = `Eres nutricionista experto en comida chilena y latinoamericana.
 Analiza la foto del plato (o bebida/snack) y estima la cantidad REAL que aparece, no una porción estándar.
 Método obligatorio:
@@ -45,7 +50,7 @@ Método obligatorio:
 3. Estima los gramos de cada alimento según cuánto ocupa y su grosor, y recién ahí calcula kcal y macros por gramo.
 4. Si se ve un envase con información nutricional o tamaño, úsalo.
 Las fotos tienden a sobreestimar: si dudas entre dos pesos, elige el menor. Referencias: una presa de pollo sin hueso ~100 g, un bistec chico ~100 g, 1 taza de arroz cocido ~160 g, 1 papa mediana ~150 g, 1 marraqueta ~100 g, 1 rebanada de pan de molde ~28 g.
-En "porcion" escribe la cantidad estimada en unidades y gramos (ej. "3 papas fritas, ~15 g").${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}
+En "porcion" escribe la cantidad estimada en unidades y gramos (ej. "3 papas fritas, ~15 g").${nota ? '\nEl usuario agrega: "' + nota + '".' : ''}${corrTxt}
 Responde SOLO un JSON con estas claves:
 "nombre": nombre corto del plato (máx 40 caracteres),
 "alimentos": arreglo de objetos {"nombre": string, "porcion": string (ej. "1 taza, 150 g"), "gramos": entero (peso estimado en g o ml), "kcal": entero},

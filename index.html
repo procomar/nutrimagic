@@ -526,13 +526,29 @@ async function analizar(big,mini){
   try{const d=await ia('foto',{imageBase64:big,mimeType:'image/jpeg',nota:$('notaFoto').value});
     if(d.es_comida===false){$('resFoto').innerHTML='<div class="tip warn">No veo comida en la foto. Intenta de nuevo.</div>';$('btnAnal').disabled=false;return}
     $('btnAnal').classList.add('hide');
+    pintarFoto(d,big,mini);
+  }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
+}
+function pintarFoto(d,big,mini){
     $('resFoto').innerHTML='<h2 style="margin-top:14px">'+esc(d.nombre)+'</h2>'+tablaAlim(d.alimentos||[])+
      '<label style="margin-top:10px;display:block">¿Cuánto comiste de eso?</label>'+chipsPorc('escalar',1)+'<div class="row" style="margin-top:10px"><div><label>Kcal</label><input id="eK" type="number" value="'+Math.round(d.kcal||0)+'"></div><div><label>Prot</label><input id="eP" type="number" value="'+Math.round(d.proteina||0)+'"></div><div><label>Carb</label><input id="eC" type="number" value="'+Math.round(d.carbohidratos||0)+'"></div><div><label>Grasa</label><input id="eG" type="number" value="'+Math.round(d.grasa||0)+'"></div></div>'+
-     (d.comentario?'<div class="tip">💬 '+esc(d.comentario)+'</div>':'')+'<button class="btn" id="btnGuardarFoto">Guardar en mi día</button>';
+     (d.comentario?'<div class="tip">💬 '+esc(d.comentario)+'</div>':'')+
+     '<label style="margin-top:14px;display:block">¿No es eso? Dime qué es realmente</label><div class="micw"><textarea id="corrFoto" rows="2" placeholder="Ej: es pie de limón, no kuchen · el café es sin azúcar"></textarea><button type="button" class="mic" onclick="dictar(\'corrFoto\',this)">🎤</button></div><div class="micst" id="corrFoto_st"></div><button class="btn sec" id="btnRecalcFoto">✨ Recalcular</button><div id="recalcFotoMsg"></div>'+
+     '<button class="btn" id="btnGuardarFoto">Guardar en mi día</button>';
     baseFoto={k:+d.kcal||0,p:+d.proteina||0,c:+d.carbohidratos||0,g:+d.grasa||0};factorFoto=1;
     ctxG={list:d.alimentos||[],base:baseFoto,refresh:()=>{const f=factorFoto,b=baseFoto;$('eK').value=Math.round(b.k*f);$('eP').value=Math.round(b.p*f);$('eC').value=Math.round(b.c*f);$('eG').value=Math.round(b.g*f)}};
     $('btnGuardarFoto').onclick=()=>{agregar({nombre:d.nombre||'Comida',kcal:+$('eK').value,proteina:+$('eP').value,carbohidratos:+$('eC').value,grasa:+$('eG').value,foto:mini,alimentos:d.alimentos||[],comentario:d.comentario||'',base:baseFoto,factor:factorFoto});cerrar()};
-  }catch(e){$('resFoto').innerHTML='<div class="tip warn">'+esc(e.message)+'</div>';$('btnAnal').disabled=false}
+    $('btnRecalcFoto').onclick=()=>recalcularFoto(d,big,mini);
+}
+async function recalcularFoto(d,big,mini){
+  const corr=$('corrFoto').value.trim();
+  if(!corr){$('recalcFotoMsg').innerHTML='<div class="tip warn">Escribe o dicta qué es realmente.</div>';$('corrFoto').focus();return}
+  const previo=(d.nombre||'')+' — '+(d.alimentos||[]).map(a=>a.nombre+' '+(a.porcion||'')).join(', ')+' — total '+(d.kcal||0)+' kcal';
+  const bR=$('btnRecalcFoto'),bG=$('btnGuardarFoto');bR.disabled=true;bG.disabled=true;$('recalcFotoMsg').innerHTML=cargando('Recalculando…');
+  try{const nota=$('notaFoto')?$('notaFoto').value:'';
+    const d2=await ia('foto',{imageBase64:big,mimeType:'image/jpeg',nota,correccion:corr,previo});
+    d2.es_comida=true;pintarFoto(d2,big,mini);
+  }catch(e){$('recalcFotoMsg').innerHTML='<div class="tip warn">No se pudo recalcular: '+esc(e.message)+'</div>';bR.disabled=false;bG.disabled=false}
 }
 function abrirManual(){
   abrir('<h2>Anotar comida</h2><label>¿Qué comiste? Escríbelo o dilo con 🎤</label><div class="micw"><textarea id="mN" rows="2" placeholder="Ej: marraqueta con palta"></textarea><button type="button" class="mic" onclick="dictar(\'mN\',this)">🎤</button></div><div class="micst" id="mN_st"></div><p class="muted" style="margin-top:6px">Si no sabes las calorías, déjalas en blanco y la IA las estima.</p><div class="row"><div><label>Kcal</label><input id="mK" type="number" inputmode="numeric"></div><div><label>Proteína g</label><input id="mP2" type="number" inputmode="numeric"></div></div><button class="btn" id="btnMan">Guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button><div id="resMan"></div>');
